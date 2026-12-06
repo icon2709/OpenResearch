@@ -38,6 +38,16 @@ class TemplatesTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr[-2000:])
                 self.assertTrue((Path(tmp) / path.with_suffix(".pdf").name).exists())
 
+    @unittest.skipUnless(shutil.which("tectonic"), "tectonic 없음")
+    def test_kr_template_has_bold_hangul_font(self):
+        # 굵은 한글 글꼴이 없으면 XeLaTeX가 보통 굵기로 바꿔 찍고 로그에 경고만 남긴다.
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(KR, tmp)
+            r = subprocess.run(["tectonic", "--keep-logs", KR.name], cwd=tmp, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            log = (Path(tmp) / KR.with_suffix(".log").name).read_text(encoding="utf-8", errors="replace")
+            self.assertNotRegex(log, r"Font shape `[^']*' undefined")
+
 
 if __name__ == "__main__":
     unittest.main()

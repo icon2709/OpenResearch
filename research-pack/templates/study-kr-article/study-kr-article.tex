@@ -5,7 +5,8 @@
 \usepackage[margin=25mm]{geometry}
 \usepackage{kotex}
 % 한글 글꼴: macOS 기본 글꼴. 다른 운영체제에서는 설치된 한글 글꼴 이름으로 바꾼다.
-\setmainhangulfont{AppleMyungjo}
+% 본문은 명조, 굵은 글자(제목·\textbf)는 고딕 굵은체. AppleMyungjo에는 굵은체가 없다.
+\setmainhangulfont{AppleMyungjo}[BoldFont={Apple SD Gothic Neo Bold}]
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
