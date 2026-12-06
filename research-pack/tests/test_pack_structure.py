@@ -15,6 +15,7 @@ REQUIRED_PHRASES: dict[str, list[str]] = {
     "study-checkin": ["data_check.py pii", "읽기 전에", "50-log.md", "--origin real"],
     "study-write": ["provenance_check.py", "cite_check.py", "paper_sync.py restore", "AI 사용 고지",
                     "refs_export.py", "build_docx.py"],
+    "study-review": ["dedupe.py", "prisma_flow.py", "search-log.csv", "독립 선별"],
 }
 
 
