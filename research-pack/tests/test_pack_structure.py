@@ -56,6 +56,14 @@ class PackStructureTest(unittest.TestCase):
                 self.assertLessEqual(len(files), 500)
                 self.assertLessEqual(sum(p.stat().st_size for p in files), 20 * 1024 * 1024)
 
+    def test_all_eight_skills_present(self):
+        self.assertEqual({d.name for d in skill_dirs()}, {
+            "study-flow", "study-simulate", "study-kr-search", "study-plan",
+            "study-checkin", "study-write", "study-review", "study-cite-check"})
+
+    def test_required_phrases_cover_every_skill(self):
+        self.assertEqual(set(REQUIRED_PHRASES), {d.name for d in skill_dirs()})
+
     def test_required_phrases_present(self):
         for skill, phrases in REQUIRED_PHRASES.items():
             text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
