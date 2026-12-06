@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""20-refs.csv 를 원고용 참고문헌으로 내보낸다.
+
+  refs_export.py <study> --format latex|csljson --out <파일>
+
+latex   : natbib용 thebibliography 블록 (\\bibitem[저자(연도)]{ref_id})
+csljson : pandoc --citeproc 가 읽는 CSL-JSON 배열
+종료 코드: 0 성공, 2 입력 오류.
+"""
+import argparse
+import csv
+import io
+import json
+import sys
+from pathlib import Path
+
+LATEX_ESCAPES = {
+    "\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#",
+    "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
+}
+
+
+def fail(code: int, message: str):
+    print(message, file=sys.stderr)
+    sys.exit(code)
+
+
+def tex(s: str) -> str:
+    return "".join(LATEX_ESCAPES.get(ch, ch) for ch in s)
+
+
+def split_authors(authors: str) -> list[tuple[str, str]]:
+    """[(성, 이름)] — 쉼표가 없는 이름(한글 이름 등)은 (전체, '')."""
+    out = []
+    for a in (authors or "").split(";"):
+        a = a.strip()
+        if not a:
+            continue
+        if "," in a:
+            family, given = a.split(",", 1)
+            out.append((family.strip(), given.strip()))
+        else:
+            out.append((a, ""))
+    return out
+
+
+def label(authors, year) -> str:
+    names = [f for f, _ in authors] or ["Anonymous"]
+    if len(names) == 1:
+        who = names[0]
+    elif len(names) == 2:
+        who = f"{names[0]} and {names[1]}"
+    else:
+        who = f"{names[0]} et al."
+    return f"{who}({year})"
+
+
+def latex_entry(row) -> str:
+    authors = split_authors(row.get("authors", ""))
+    year = (row.get("year") or "").strip() or "n.d."
+    names = ", ".join(f"{f}, {g}" if g else f for f, g in authors)
+    parts = [f"{tex(names)} ({tex(year)}).", f"{tex(row.get('title', '').strip())}."]
+    journal = (row.get("journal") or "").strip()
+    if journal:
+        where = rf"\textit{{{tex(journal)}}}"
+        vol, issue, pages = (row.get(k, "").strip() for k in ("volume", "issue", "pages"))
+        if vol:
+            where += f", {tex(vol)}" + (f"({tex(issue)})" if issue else "")
+        if pages:
+            where += f", {tex(pages).replace('-', '--')}"
+        parts.append(where + ".")
+    doi = (row.get("doi") or "").strip()
+    if doi:
+        parts.append(rf"\url{{https://doi.org/{doi}}}")
+    key = row["ref_id"].strip()
+    return rf"\bibitem[{tex(label([(tex(f), g) for f, g in authors], year))}]{{{key}}} " + " ".join(parts)
+
+
+def csl_item(row) -> dict:
+    item = {"id": row["ref_id"].strip(), "type": "article-journal", "title": (row.get("title") or "").strip()}
+    authors = []
+    for family, given in split_authors(row.get("authors", "")):
+        authors.append({"family": family, "given": given} if given else {"literal": family})
+    if authors:
+        item["author"] = authors
+    year = (row.get("year") or "").strip()
+    if year.isdigit():
+        item["issued"] = {"date-parts": [[int(year)]]}
+    for src, dst in (("journal", "container-title"), ("volume", "volume"), ("issue", "issue"),
+                     ("pages", "page"), ("doi", "DOI"), ("url", "URL")):
+        value = (row.get(src) or "").strip()
+        if value:
+            item[dst] = value
+    return item
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="참고문헌 내보내기")
+    parser.add_argument("study")
+    parser.add_argument("--format", choices=("latex", "csljson"), required=True)
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    refs = Path(args.study) / "20-refs.csv"
+    if not refs.is_file():
+        fail(2, f"{refs} 가 없습니다.")
+    rows = [r for r in csv.DictReader(io.StringIO(refs.read_text(encoding="utf-8-sig")))
+            if (r.get("ref_id") or "").strip()]
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if args.format == "latex":
+        body = "\n\n".join(latex_entry(r) for r in rows)
+        out.write_text(f"\\begin{{thebibliography}}{{{max(len(rows), 1)}}}\n\n{body}\n\n\\end{{thebibliography}}\n",
+                       encoding="utf-8")
+    else:
+        out.write_text(json.dumps([csl_item(r) for r in rows], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"format": args.format, "count": len(rows), "out": str(out)}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

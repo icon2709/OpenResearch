@@ -1,0 +1,67 @@
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from _load import run
+
+HEADER = "ref_id,source,source_id,title,authors,year,journal,volume,issue,pages,doi,url\n"
+ROWS = (
+    'k1,doi,10.1/a,Solo Paper,"Kim, Minsu",2021,J A,1,2,1-9,10.1/a,\n'
+    'k2,doi,10.1/b,Pair Paper,"Kim, Minsu;Lee, Younghee",2021,J B,,,,,\n'
+    'k3,doi,10.1/c,Group Paper,"Kim, Minsu;Lee, Younghee;Park, Jihoon",2021,J C,,,,,\n'
+    'h1,kci,ART1,전신 전기근육자극의 효과,홍길동,2020,가상학회지,3,1,5-10,,\n'
+    's1,doi,10.1/d,"Costs & 50% of R_D #1 $",Choi,2019,J D,,,,,\n'
+)
+
+
+class RefsExportTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.s = self.tmp / "study"
+        self.s.mkdir()
+        (self.s / "20-refs.csv").write_text(HEADER + ROWS, encoding="utf-8")
+
+    def export(self, fmt):
+        out = self.tmp / ("refs.tex" if fmt == "latex" else "refs.json")
+        r = run("study-write", "refs_export", self.s, "--format", fmt, "--out", out)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return out.read_text(encoding="utf-8")
+
+    def test_bibitem_labels(self):
+        t = self.export("latex")
+        self.assertIn(r"\bibitem[Kim(2021)]{k1}", t)
+        self.assertIn(r"\bibitem[Kim and Lee(2021)]{k2}", t)
+        self.assertIn(r"\bibitem[Kim et al.(2021)]{k3}", t)
+        self.assertTrue(t.lstrip().startswith(r"\begin{thebibliography}"))
+        self.assertTrue(t.rstrip().endswith(r"\end{thebibliography}"))
+
+    def test_korean_single_name_label(self):
+        self.assertIn(r"\bibitem[홍길동(2020)]{h1}", self.export("latex"))
+
+    def test_latex_special_characters_escaped(self):
+        t = self.export("latex")
+        self.assertIn(r"Costs \& 50\% of R\_D \#1 \$", t)
+
+    def test_csljson_fields(self):
+        out = json.loads(self.export("csljson"))
+        it = out[0]
+        self.assertEqual(it["id"], "k1")
+        self.assertEqual(it["issued"]["date-parts"], [[2021]])
+        self.assertEqual(it["author"][0], {"family": "Kim", "given": "Minsu"})
+        self.assertEqual(it["DOI"], "10.1/a")
+        self.assertEqual(it["container-title"], "J A")
+        korean = next(i for i in out if i["id"] == "h1")
+        self.assertEqual(korean["author"][0], {"literal": "홍길동"})
+
+    def test_missing_refs_exits_2(self):
+        (self.s / "20-refs.csv").unlink()
+        r = run("study-write", "refs_export", self.s, "--format", "latex", "--out", self.tmp / "x.tex")
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("Traceback", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

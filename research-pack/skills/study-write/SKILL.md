@@ -58,6 +58,32 @@ description: "원저 논문 원고 작성. 실제 연구 결과로 학술지 양
 python3 <skills>/study-cite-check/scripts/cite_check.py <study> paper.tex
 ```
 
+## 출력
+
+### 해외 학술지 (LaTeX → PDF)
+
+1. `ls .orx/latex-templates/`로 틀을 고른다. 학술지 공식 틀이 있으면 그것을, 없으면 `study-en-article`을 쓴다.
+   국내 학술지 교정용 PDF는 `study-kr-article`(첫 줄 `% !TeX program = xelatex`, kotex)을 쓴다.
+2. 머리말·컴파일·그림 규칙은 `orx-paper`를 그대로 따른다.
+3. 참고문헌은 `20-refs.csv`에서 만들어 틀의 `thebibliography` 블록과 바꾼다.
+   ```sh
+   python3 <skills>/study-write/scripts/refs_export.py <study> --format latex --out refs.tex
+   ```
+
+### 국내 학술지 (마크다운 → 워드)
+
+1. 원고는 `paper.md`로 쓰고 인용은 `[@ref_id]`로 단다.
+2. 참고문헌을 CSL-JSON으로 내보내고 워드 파일을 만든다.
+   ```sh
+   python3 <skills>/study-write/scripts/refs_export.py <study> --format csljson --out refs.json
+   python3 <skills>/study-write/scripts/build_docx.py paper.md --out <study>/paper/paper.docx \
+     --bibliography refs.json --reference-doc <학술지 워드 양식.docx> --csl <인용 양식.csl>
+   ```
+   학술지의 워드 양식을 `--reference-doc`으로 주면 글꼴·여백·제목 모양을 물려받는다.
+   인용 양식(.csl)은 학술지가 정한 것(예: APA)을 사용자에게 받는다. 없으면 생략한다.
+3. pandoc이 없다고 나오면(종료 코드 3) 설치 승인을 사용자에게 받는다. 직접 설치하지 않는다.
+4. 한글(.hwp/.hwpx) 파일이 필요하면 워드 파일을 한글 프로그램에서 열어 저장하라고 안내한다.
+
 ## AI 사용 고지
 
 원고 끝(감사의 글 앞)에 AI 사용 고지 문단 초안을 넣는다. 무엇에 AI를 썼는지(문헌 검색, 초안 작성, 통계 코드 작성)와

@@ -1,0 +1,51 @@
+% !TeX program = xelatex
+% study-kr-article: 국내 학술지용 국문 원고 기본 틀 (research-pack)
+% 학술지 공식 양식이 있으면 그것을 쓰고, 이 틀은 양식이 없을 때만 쓴다.
+\documentclass[11pt]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{kotex}
+% 한글 글꼴: macOS 기본 글꼴. 다른 운영체제에서는 설치된 한글 글꼴 이름으로 바꾼다.
+\setmainhangulfont{AppleMyungjo}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\title{논문 제목}
+\author{저자 이름\thanks{소속}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{국문초록}
+연구 목적, 방법, 결과, 결론을 한 단락으로 쓴다.
+
+\noindent\textbf{주제어}: 주제어1, 주제어2, 주제어3
+
+\section{서론}
+연구 배경과 목적을 쓴다 \citep{placeholder}.
+
+\section{연구방법}
+\subsection{연구 대상}
+\subsection{측정 도구}
+\subsection{자료 분석}
+
+\section{결과}
+결과의 모든 수치는 study/results/ 의 파일에서 가져온다.
+
+\section{논의}
+
+\section{결론}
+
+\section*{AI 사용 고지}
+이 원고의 작성에 AI 도구를 사용하였다. 저자는 모든 내용을 검토하였으며 그에 대한 책임을 진다.
+
+% 참고문헌: refs_export.py --format latex 의 출력으로 아래 블록을 바꾼다.
+\renewcommand{\refname}{참고문헌}
+\begin{thebibliography}{1}
+\bibitem[Placeholder(2000)]{placeholder} Placeholder (2000). 이 항목은 refs_export.py 출력으로 바꾼다.
+\end{thebibliography}
+
+\end{document}
