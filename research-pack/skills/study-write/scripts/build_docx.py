@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+# --csl 을 주지 않으면 쓰는 기본 인용 양식: (김민수, 이영희, 2021), (김민수 외, 2021)
+DEFAULT_CSL = Path(__file__).resolve().parent.parent / "assets" / "kr-author-date.csl"
+
 
 def fail(code: int, message: str):
     print(message, file=sys.stderr)
@@ -44,7 +47,8 @@ def main(argv=None):
     if not shutil.which("pandoc"):
         fail(3, "pandoc 이 설치되어 있지 않습니다. 사용자 승인을 받아 'brew install pandoc'으로 설치한 뒤 다시 실행하세요.")
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    cmd = command(args.md, args.out, args.reference_doc, args.bibliography, args.csl)
+    csl = args.csl or (DEFAULT_CSL if args.bibliography and DEFAULT_CSL.is_file() else None)
+    cmd = command(args.md, args.out, args.reference_doc, args.bibliography, csl)
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         fail(4, "pandoc 실행에 실패했습니다:\n" + r.stderr.strip()[-2000:])

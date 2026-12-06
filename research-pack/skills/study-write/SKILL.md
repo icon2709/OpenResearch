@@ -82,7 +82,8 @@ python3 <skills>/study-cite-check/scripts/cite_check.py <study> paper.tex
      --bibliography refs.json --reference-doc <학술지 워드 양식.docx> --csl <인용 양식.csl>
    ```
    학술지의 워드 양식을 `--reference-doc`으로 주면 글꼴·여백·제목 모양을 물려받는다.
-   인용 양식(.csl)은 학술지가 정한 것(예: APA)을 사용자에게 받는다. 없으면 생략한다.
+   인용 양식(.csl)은 학술지가 정한 것(예: APA)을 사용자에게 받는다. 없으면 `--csl`을 생략한다.
+   생략하면 기본 국문 양식(`assets/kr-author-date.csl`)을 쓴다: 본문 (김민수, 이영희, 2021), 3인 이상 (김민수 외, 2021).
 3. pandoc이 없다고 나오면(종료 코드 3) 설치 승인을 사용자에게 받는다. 직접 설치하지 않는다.
 4. 한글(.hwp/.hwpx) 파일이 필요하면 워드 파일을 한글 프로그램에서 열어 저장하라고 안내한다.
 

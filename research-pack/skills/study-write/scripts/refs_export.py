@@ -62,14 +62,20 @@ def split_authors(authors: str) -> list[tuple[str, str]]:
     return out
 
 
+def is_hangul(name: str) -> bool:
+    return any("\uac00" <= ch <= "\ud7a3" for ch in name)
+
+
 def label(authors, year) -> str:
+    """natbib 라벨. 한글 이름: 김민수 / 김민수, 이영희 / 김민수 외. 그 밖: Kim / Kim and Lee / Kim et al."""
     names = [f for f, _ in authors] or ["Anonymous"]
+    korean = is_hangul(names[0])
     if len(names) == 1:
         who = names[0]
     elif len(names) == 2:
-        who = f"{names[0]} and {names[1]}"
+        who = f"{names[0]}, {names[1]}" if korean else f"{names[0]} and {names[1]}"
     else:
-        who = f"{names[0]} et al."
+        who = f"{names[0]} 외" if korean else f"{names[0]} et al."
     return f"{who}({year})"
 
 

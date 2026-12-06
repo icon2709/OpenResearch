@@ -101,6 +101,13 @@ class RefsExportTest(unittest.TestCase):
         t = self.latex_for('d1,doi,,Title,Kim,2020,,,,,10.1/a{b}#c%d e,\n', r"\cite{d1}")
         self.assertIn(r"\url{https://doi.org/10.1/a%7Bb%7D%23c%25d%20e}", t)
 
+    # --- 한국어 인용 표기 ---
+    def test_korean_two_and_three_author_labels(self):
+        t = self.latex_for('a2,kci,,제목,김민수;이영희,2021,,,,,,\n'
+                           'a3,kci,,제목,김민수;이영희;박지훈,2021,,,,,,\n', r"\cite{a2,a3}")
+        self.assertIn(r"\bibitem[김민수, 이영희(2021)]{a2}", t)
+        self.assertIn(r"\bibitem[김민수 외(2021)]{a3}", t)
+
 
 if __name__ == "__main__":
     unittest.main()

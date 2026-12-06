@@ -1,3 +1,5 @@
+import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -49,6 +51,26 @@ class BuildDocxTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         xml = zipfile.ZipFile(out).read("word/document.xml").decode("utf-8")
         self.assertIn("서론", xml)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "pandoc 없음")
+    def test_default_citation_style_is_korean_friendly(self):
+        md = self.tmp / "k.md"
+        md.write_text("근력이 증가했다 [@a2]. 다른 연구 [@a3].\n", encoding="utf-8")
+        refs = self.tmp / "refs.json"
+        refs.write_text(json.dumps([
+            {"id": "a2", "type": "article-journal", "title": "제목", "issued": {"date-parts": [[2021]]},
+             "author": [{"literal": "김민수"}, {"literal": "이영희"}]},
+            {"id": "a3", "type": "article-journal", "title": "제목", "issued": {"date-parts": [[2020]]},
+             "author": [{"literal": "김민수"}, {"literal": "이영희"}, {"literal": "박지훈"}]}],
+            ensure_ascii=False), encoding="utf-8")
+        out = self.tmp / "k.docx"
+        r = run("study-write", "build_docx", md, "--out", out, "--bibliography", refs)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        xml = zipfile.ZipFile(out).read("word/document.xml").decode("utf-8")
+        text = re.sub(r"<[^>]+>", "", xml)
+        self.assertIn("(김민수, 이영희, 2021)", text)
+        self.assertIn("(김민수 외, 2020)", text)
+        self.assertNotIn(" and ", text)
 
 
 if __name__ == "__main__":
