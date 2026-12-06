@@ -1,0 +1,48 @@
+# research-pack — 연구 동행 묶음
+
+오픈리서치에 얹는 스킬 묶음입니다. 연구 주제를 전달하면 사전 시뮬레이션, 문헌 조사,
+재시뮬레이션, 연구계획서, 진행 점검, 논문 작성, 리뷰 논문 작성까지 한 흐름으로 이어집니다.
+
+설계: `../docs/superpowers/specs/2026-12-07-research-pack-design.md`
+
+## 폴더 구조
+
+```
+skills/      study-* 스킬. 각 폴더는 SKILL.md(AI가 따르는 규칙)와 scripts/(검사 스크립트)
+templates/   LaTeX 틀 (국문, 영문)
+install.sh   스킬과 틀을 오픈리서치에 넣는다
+tests/       스크립트 단위 테스트
+```
+
+| 스킬 | 하는 일 |
+|---|---|
+| study-flow | 길잡이. 현재 단계를 판별하고 기록 규칙을 정한다 |
+| study-simulate | 사전 시뮬레이션과 재시뮬레이션 기록 |
+| study-kr-search | 국내 학술지 검색(KCI) |
+| study-cite-check | 인용 실재·근거 확인 |
+| study-plan | 연구계획서 |
+| study-checkin | 연구 진행 중 데이터 점검과 개인정보 차단 |
+| study-write | 원저 논문 작성(해외 LaTeX, 국내 워드) |
+| study-review | 리뷰 논문(서술적·체계적) |
+
+## 설치
+
+이 맥북에서는 공식 앱의 실행 파일을 명령어로 씁니다.
+
+```bash
+ORX_BIN=/Users/user/Documents/Codex/2026-10-13/task/openresearch-setup/OpenResearch.command ./install.sh
+```
+
+실행할 명령만 보려면 `--dry-run`을 붙입니다.
+
+## 테스트
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
+pandoc이나 tectonic이 없으면 해당 테스트는 SKIP으로 나옵니다.
+
+## 되돌리기
+
+앱의 Customize 화면에서 `study-`로 시작하는 스킬과 `study-` 틀을 삭제합니다.

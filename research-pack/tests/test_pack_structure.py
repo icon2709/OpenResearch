@@ -1,0 +1,58 @@
+import ast
+import re
+import sys
+import unittest
+
+from _load import ROOT, frontmatter
+
+# Each skill task adds the phrases its SKILL.md must contain.
+REQUIRED_PHRASES: dict[str, list[str]] = {}
+
+
+def skill_dirs():
+    base = ROOT / "skills"
+    return sorted(d for d in base.iterdir() if d.is_dir()) if base.is_dir() else []
+
+
+class PackStructureTest(unittest.TestCase):
+    def test_each_skill_has_valid_frontmatter(self):
+        for d in skill_dirs():
+            with self.subTest(skill=d.name):
+                name, desc = frontmatter(d / "SKILL.md")
+                self.assertEqual(name, d.name)
+                self.assertRegex(name, r"^study-[a-z0-9]+(-[a-z0-9]+)*$")
+                self.assertLessEqual(len(name), 64)
+                self.assertTrue(1 <= len(desc) <= 2048)
+
+    def test_scripts_import_stdlib_only(self):
+        allowed = set(sys.stdlib_module_names)
+        for d in skill_dirs():
+            for py in (d / "scripts").glob("*.py") if (d / "scripts").is_dir() else []:
+                tree = ast.parse(py.read_text(encoding="utf-8"))
+                for node in ast.walk(tree):
+                    names = []
+                    if isinstance(node, ast.Import):
+                        names = [a.name for a in node.names]
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                        names = [node.module]
+                    for n in names:
+                        with self.subTest(script=str(py), module=n):
+                            self.assertIn(n.split(".")[0], allowed)
+
+    def test_each_skill_within_upload_limits(self):
+        for d in skill_dirs():
+            files = [p for p in d.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+            with self.subTest(skill=d.name):
+                self.assertLessEqual(len(files), 500)
+                self.assertLessEqual(sum(p.stat().st_size for p in files), 20 * 1024 * 1024)
+
+    def test_required_phrases_present(self):
+        for skill, phrases in REQUIRED_PHRASES.items():
+            text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+            for phrase in phrases:
+                with self.subTest(skill=skill, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+
+if __name__ == "__main__":
+    unittest.main()
