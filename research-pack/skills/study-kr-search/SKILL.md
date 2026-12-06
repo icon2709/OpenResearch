@@ -1,0 +1,50 @@
+---
+name: study-kr-search
+description: "국내 학술지 논문 검색(KCI). 한국어 문헌, 국내 선행연구, KCI 등재지 논문을 찾을 때 쓴다. 해외 문헌은 orx-lit-review를 쓴다."
+---
+
+# 국내 문헌 검색 (KCI)
+
+먼저 `study-flow`를 읽어 `<study>`와 `<skills>` 경로를 정한다. 해외 문헌은 `orx-lit-review`의
+`orx discover`를 쓰고, 국내 학술지 논문은 이 스킬을 쓴다. 웹 화면을 긁어 오지 않는다.
+
+## 검색
+
+```sh
+python3 <skills>/study-kr-search/scripts/kr_search.py kci "근력 운동" --limit 20
+python3 <skills>/study-kr-search/scripts/kr_search.py kci "근감소증" --field keyword --from 201801
+```
+
+- `--field`: `title`(기본), `keyword`, `abstract`, `author` 중 하나. KCI 문서는 제목을 필수로 적고 있어
+  `title` 외의 검색이 거절될 수 있다. 거절되면 제목 검색으로 바꾼다.
+- `--limit` 최대 100, `--page`로 다음 쪽, `--from`/`--to`는 `YYYYMM`.
+- 출력은 JSON이다: `source`, `query`, `field`, `total`, `results`(각 항목: `id`, `title`, `authors`,
+  `year`, `journal`, `volume`, `issue`, `abstract`, `doi`, `url`). `orx discover` 결과처럼 다룬다.
+
+## 종료 코드
+
+| 코드 | 뜻 | 할 일 |
+|---|---|---|
+| 0 | 성공 | 결과를 읽는다 |
+| 2 | 입력 오류 | 메시지대로 인자를 고친다 |
+| 3 | 인증키 없음 | 검색을 멈추고 아래 발급 방법을 사용자에게 안내한다 |
+| 4 | KCI 서버·응답 오류 | 메시지를 사용자에게 그대로 전하고, 지어낸 결과로 대신하지 않는다 |
+
+인증키는 사용자가 직접 KCI 누리집(www.kci.go.kr)의 "OPEN API 키신청"에서 발급받아 환경 변수
+`KCI_API_KEY`에 넣거나 `~/.config/research-pack/keys.json`에 `{"kci": "<키>"}`로 저장한다(권한 600).
+인증키를 대화, 파일, 커밋에 적지 않는다. 요청 주소가 바뀌었으면 환경 변수 `KCI_API_BASE`로 덮어쓴다.
+
+## 고른 문헌 기록
+
+인용할 문헌은 원문 그대로 보관해야 인용 검증(`study-cite-check`)을 통과한다.
+
+1. `ref_id`를 정한다(예: `kim2021`). 영문·숫자·`_`·`-`만 쓴다.
+2. 그 문헌이 나오는 검색을 `--raw-out`을 붙여 다시 실행해 응답 원문을 저장한다.
+   ```sh
+   python3 <skills>/study-kr-search/scripts/kr_search.py kci "<그 논문의 제목>" --raw-out <study>/refs/raw/<ref_id>.xml
+   ```
+3. `<study>/20-refs.csv`에 한 줄을 더한다. `source`는 `kci`, `source_id`는 결과의 `id`.
+   저자는 한글 이름 그대로 `;`로 구분한다.
+4. 인용할 근거 구절은 초록에서 그대로 옮겨 `<study>/20-evidence.csv`에 적는다.
+
+검색 결과에 없는 문헌을 지어내지 않는다. 결과의 초록만으로 근거가 부족하면 사용자에게 원문 PDF를 요청한다.
