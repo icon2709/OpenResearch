@@ -40,7 +40,8 @@ python3 <skills>/study-checkin/scripts/data_check.py pii <파일.csv>
    | 줄 | 뜻 |
    |---|---|
    | `MISSING_COLUMN` | 계획에 있는 열이 없다 |
-   | `MISSING_VALUE` | 필수 열의 빈칸·NA·측정불가 등 누락 건수 |
+   | `MISSING_VALUE` | 필수 열의 빈칸·NA·#N/A·NaN·측정불가·미측정·없음 등 누락 건수(허용값에 있는 '없음'은 응답으로 본다) |
+   | `NOTE MISSING_VALUE` | 필수가 아닌 열의 누락 건수. 참고용이라 통과/실패에 넣지 않는다 |
    | `FORMAT` | 숫자 열에 숫자가 아닌 값 |
    | `RANGE` | 허용 범위 밖 값 |
    | `CATEGORY` | 허용되지 않은 범주 |

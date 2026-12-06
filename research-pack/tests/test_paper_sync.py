@@ -72,6 +72,24 @@ class PaperSyncTest(unittest.TestCase):
         self.assertEqual(sync("restore", new_work, self.s).returncode, 0)
         self.assertEqual((new_work / "원고.md").read_text(encoding="utf-8"), "# 서론")
 
+    # --- deferred minors ---
+    def test_partial_save_reports_files_left_only_in_history(self):
+        self.save()
+        r = self.save("paper.tex")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["not_saved"], ["figs/a.pdf"])
+        self.assertIn("figs/a.pdf", r.stderr)
+
+    def test_restore_reports_other_manuscripts_in_work(self):
+        self.save()
+        other = self.tmp / "work3"
+        other.mkdir()
+        (other / "main.tex").write_text("다른 원고", encoding="utf-8")
+        r = sync("restore", other, self.s)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["other_manuscripts"], ["main.tex"])
+        self.assertIn("main.tex", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

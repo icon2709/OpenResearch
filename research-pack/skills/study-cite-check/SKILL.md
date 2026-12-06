@@ -41,7 +41,7 @@ python3 <skills>/study-cite-check/scripts/cite_check.py <study> <원고 파일> 
 | `UNKNOWN_REF` | `20-refs.csv`에 없는 키 | 문헌을 기록하거나 인용을 고친다 |
 | `DUP_REF` | 같은 `ref_id`가 여러 줄 | 하나로 합친다 |
 | `NO_RAW` | 조회 원문도 PDF 본문도 없다 | 다시 조회해 저장하거나 PDF를 받는다 |
-| `MISMATCH` | 제목·연도·제1저자가 원문과 다르다 | 원문 기준으로 `20-refs.csv`를 고친다. 원문이 다른 논문이면 인용을 빼고 사용자에게 알린다 |
+| `MISMATCH` | 제목·연도·제1저자가 원문과 다르거나, 원문에 적힌 DOI와 `20-refs.csv`의 DOI가 다르다 | 원문 기준으로 `20-refs.csv`를 고친다. 원문이 다른 논문이면 인용을 빼고 사용자에게 알린다 |
 | `NO_EVIDENCE` | 근거 구절이 없다 | 원문에서 구절을 찾아 적는다. 못 찾으면 그 주장을 고친다 |
 | `QUOTE_NOT_FOUND` | 근거 구절이 원문에 없다 | 원문 그대로 다시 옮긴다. 원문에 없는 내용이면 주장을 고친다 |
 

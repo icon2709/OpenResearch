@@ -35,6 +35,7 @@ description: "리뷰 논문 작성. 선행 논문을 조사해 서술적 리뷰�
    ```sh
    python3 <skills>/study-review/scripts/dedupe.py <study>/review/records.json <study>/review/search/*.json
    ```
+   DOI가 같거나 제목·연도가 같으면 한 건으로 합친다. 다만 둘 다 DOI가 있고 서로 다르면(사설, 학회 초록 등) 따로 둔다.
 4. **제목·초록 선별** — `screening.csv`(`record_id,title,decision,reason`)에 문헌마다 포함 여부와 사유를 적는다.
    사용자에게 일부(예: 10%)를 무작위로 뽑아 보여 주고 판단이 맞는지 확인받는다.
 5. **전문 검토** — 유료 논문은 사용자에게 PDF를 받아 `<study>/pdfs/<ref_id>.txt`로 본문을 뽑는다.

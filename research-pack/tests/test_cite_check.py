@@ -166,6 +166,22 @@ class CiteCheckTest(unittest.TestCase):
         md.write_text("[@kim2021; @hong2020] and @ghost2020 says.", encoding="utf-8")
         self.assertIn(["UNKNOWN_REF", "ghost2020"], self.problems(self.check(md)))
 
+    # --- deferred minors ---
+    def test_doi_differing_from_raw_record_fails(self):
+        (self.s / "refs" / "raw" / "kim2021.json").write_text(json.dumps({
+            "title": "Effects of EMS on Strength", "year": 2021, "authors": [{"name": "Minsu Kim"}],
+            "doi": "https://doi.org/10.9/other", "abstract": "Strength increased by 12% after eight weeks."}),
+            encoding="utf-8")
+        self.assertIn(["MISMATCH", "kim2021"], self.problems(self.check()))
+
+    def test_matching_doi_in_raw_record_passes(self):
+        (self.s / "refs" / "raw" / "kim2021.json").write_text(json.dumps({
+            "title": "Effects of EMS on Strength", "year": 2021, "authors": [{"name": "Minsu Kim"}],
+            "doi": "https://doi.org/10.1/X", "abstract": "Strength increased by 12% after eight weeks."}),
+            encoding="utf-8")
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

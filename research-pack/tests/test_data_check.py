@@ -132,6 +132,27 @@ class DataCheckTest(unittest.TestCase):
                 self.assertEqual(r.returncode, 2)
                 self.assertNotIn("Traceback", r.stderr)
 
+    # --- deferred minors ---
+    def test_more_missing_markers_are_missing_not_format(self):
+        rows = "".join(f"P{i:02d},{v},실험\n" for i, v in enumerate(["#N/A", "NaN", "없음", "미측정", "30"]))
+        r = self.check(self.csv("pid,근력_전,군\n" + rows))
+        self.assertIn("MISSING_VALUE 근력_전 4", r.stdout)
+        self.assertNotIn("FORMAT", r.stdout)
+
+    def test_allowed_category_value_is_not_missing(self):
+        self.rules.write_text(json.dumps({"columns": {"부상": {"type": "category", "required": True,
+                                                              "allowed": ["있음", "없음"]}}},
+                                         ensure_ascii=False), encoding="utf-8")
+        r = self.check(self.csv("pid,부상\nP01,없음\nP02,있음\n"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_optional_column_gaps_are_noted_but_pass(self):
+        rules = dict(RULES, columns=dict(RULES["columns"], 메모={"type": "text"}))
+        self.rules.write_text(json.dumps(rules, ensure_ascii=False), encoding="utf-8")
+        r = self.check(self.csv("pid,근력_전,군,메모\nP01,30,실험,\nP02,31,대조,좋음\n"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("NOTE MISSING_VALUE 메모 1", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,8 @@ LATEX_CITE = re.compile(r"\\[A-Za-z]*[Cc]ite[A-Za-z]*\*?(?:\[[^\]]*\])*\{([^}]*)
 # Pandoc 인용: [@key], @key 본문 인용. 이메일(a@b.com)과 \@ 매크로는 앞 글자로 걸러낸다.
 MD_KEY = re.compile(r"(?<![\w.@\\])@(\w[\w:.#$%&+?<>~/-]*)")
 MD_TRAILING = ":.#$%&+?<>~/-"
+DOI_IN_TEXT = re.compile(r"10\.\d+/[^\s\"<>]+")
+DOI_PREFIX = re.compile(r"^(https?://(dx\.)?doi\.org/|doi:)", re.I)
 XML_RECORD = re.compile(r"<record\b[^>]*>.*?</record>", re.S)
 MIN_QUOTE_WORDS = 3
 MIN_QUOTE_CHARS = 10
@@ -75,6 +77,10 @@ def record_texts(path: Path) -> list[str]:
     if not isinstance(items, list) or not items:
         items = [data]
     return ["\n".join(_strings(item)) for item in items]
+
+
+def norm_doi(doi: str) -> str:
+    return DOI_PREFIX.sub("", (doi or "").strip()).rstrip(".,;").lower()
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -139,8 +145,9 @@ def main(argv=None):
             problem("NO_RAW", key, "refs/raw/ 조회 원문과 pdfs/ 본문이 모두 없습니다")
             continue
         title = normalize(row.get("title", ""))
-        records = [normalize(r) for p in raws for r in record_texts(p)]
-        matched = [r for r in records if title and title in r]
+        raw_records = [r for p in raws for r in record_texts(p)]
+        matched_raw = [r for r in raw_records if title and title in normalize(r)]
+        matched = [normalize(r) for r in matched_raw]
         pdf_text = [normalize(record_text(pdf))] if pdf.is_file() else []
         haystack = "\n".join(matched + pdf_text)
         if not title or not any(title in r for r in matched + pdf_text):
@@ -150,6 +157,11 @@ def main(argv=None):
                                  ("first_author", first_author_key(row.get("authors", "")))):
                 if not normalize(value) or normalize(value) not in haystack:
                     problem("MISMATCH", key, f"{field} '{value}' 이(가) 원문과 맞지 않습니다")
+            # 원문 레코드에 DOI가 적혀 있으면 20-refs.csv 의 DOI가 그중 하나와 같아야 한다.
+            row_doi = norm_doi(row.get("doi", ""))
+            raw_dois = {norm_doi(d) for r in matched_raw for d in DOI_IN_TEXT.findall(r)}
+            if row_doi and raw_dois and row_doi not in raw_dois:
+                problem("MISMATCH", key, f"doi '{row.get('doi', '')}' 이(가) 원문 레코드의 DOI와 다릅니다")
         rows = evidence.get(key, [])
         if not rows:
             problem("NO_EVIDENCE", key, "20-evidence.csv에 근거 구절이 없습니다")

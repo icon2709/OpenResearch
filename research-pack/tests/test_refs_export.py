@@ -83,6 +83,24 @@ class RefsExportTest(unittest.TestCase):
         self.assertIn("{h1}", t)
         self.assertNotIn("{k2}", t)
 
+    # --- deferred minors ---
+    def latex_for(self, rows, cite):
+        (self.s / "20-refs.csv").write_text(HEADER + rows, encoding="utf-8")
+        paper = self.tmp / "one.tex"
+        paper.write_text(cite, encoding="utf-8")
+        out = self.tmp / "one-refs.tex"
+        r = run("study-write", "refs_export", self.s, "--format", "latex", "--out", out, "--cited-in", paper)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return out.read_text(encoding="utf-8")
+
+    def test_label_escaped_once(self):
+        t = self.latex_for('u1,doi,,Title,"O_Brien, Pat",2020,,,,,,\n', r"\cite{u1}")
+        self.assertIn(r"\bibitem[O\_Brien(2020)]{u1}", t)
+
+    def test_doi_special_characters_are_url_encoded(self):
+        t = self.latex_for('d1,doi,,Title,Kim,2020,,,,,10.1/a{b}#c%d e,\n', r"\cite{d1}")
+        self.assertIn(r"\url{https://doi.org/10.1/a%7Bb%7D%23c%25d%20e}", t)
+
 
 if __name__ == "__main__":
     unittest.main()

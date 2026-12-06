@@ -14,6 +14,7 @@ import io
 import json
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 # study-cite-check 의 cite_check.py 와 같은 규칙(스킬끼리 import 하지 않으려고 복사해 둔다).
@@ -88,9 +89,11 @@ def latex_entry(row) -> str:
         parts.append(where + ".")
     doi = (row.get("doi") or "").strip()
     if doi:
-        parts.append(rf"\url{{https://doi.org/{doi}}}")
+        # 중괄호·백슬래시·#·%·빈칸이 있는 DOI도 \url 안에서 깨지지 않게 URL 인코딩한다.
+        safe_doi = urllib.parse.quote(doi, safe="/:;()<>[]-._+=,@!$&'*")
+        parts.append(rf"\url{{https://doi.org/{safe_doi}}}")
     key = row["ref_id"].strip()
-    return rf"\bibitem[{tex(label([(tex(f), g) for f, g in authors], year))}]{{{key}}} " + " ".join(parts)
+    return rf"\bibitem[{tex(label(authors, year))}]{{{key}}} " + " ".join(parts)
 
 
 def csl_item(row) -> dict:

@@ -5,7 +5,9 @@
   paper_sync.py restore <작업 폴더> <study> [--force]
 
 save: 이전 보관본은 <study>/paper/history/<YYYYMMDD-HHMMSS>/ 로 옮긴다.
+      이전 보관본에 있던 파일을 이번에 빠뜨리면 not_saved 로 알린다(history 에만 남는다).
 restore: 작업 폴더에 내용이 다른 같은 이름의 파일이 있으면 아무것도 바꾸지 않고 1로 끝낸다.
+         작업 폴더에 보관본에 없는 다른 원고(.tex/.md/.bib)가 있으면 other_manuscripts 로 알린다.
 종료 코드: 0 성공, 1 덮어쓰기 거부, 2 입력 오류.
 """
 import argparse
@@ -17,6 +19,14 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SYNC = ".sync.json"
+MANUSCRIPT_SUFFIXES = {".tex", ".md", ".bib"}
+
+
+def saved_paths(src: Path) -> list[str]:
+    try:
+        return [f["path"] for f in json.loads((src / SYNC).read_text(encoding="utf-8"))["files"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
 
 
 def fail(code: int, message: str):
@@ -43,6 +53,7 @@ def cmd_save(args):
             fail(2, f"파일이 없습니다: {work / rel}")
     paper = study / "paper"
     src = paper / "src"
+    previous = saved_paths(src)
     if src.is_dir() and any(src.iterdir()):
         stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         dest = paper / "history" / stamp
@@ -52,6 +63,8 @@ def cmd_save(args):
             n += 1
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src), str(dest))
+    else:
+        dest = None
     src.mkdir(parents=True, exist_ok=True)
     files = []
     for rel in rels:
@@ -61,7 +74,11 @@ def cmd_save(args):
         files.append({"path": rel.as_posix(), "sha256": sha256(target)})
     meta = {"saved_at": datetime.datetime.now().replace(microsecond=0).isoformat(), "files": files}
     (src / SYNC).write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"saved": len(files), "to": str(src)}, ensure_ascii=False))
+    now = {f["path"] for f in files}
+    not_saved = sorted(p for p in previous if p not in now)
+    for p in not_saved:
+        print(f"NOT_SAVED {p} — 이전 보관본에만 있던 파일이라 {dest} 에만 남았습니다", file=sys.stderr)
+    print(json.dumps({"saved": len(files), "to": str(src), "not_saved": not_saved}, ensure_ascii=False))
 
 
 def cmd_restore(args):
@@ -86,11 +103,22 @@ def cmd_restore(args):
             print(f"CONFLICT {c}")
         print("어느 쪽을 쓸지 사용자에게 확인한 뒤, 보관본을 쓰려면 --force 를 붙입니다.")
         sys.exit(1)
+    saved = {rel.as_posix() for rel in rels}
+    folders = {rel.parent for rel in rels}
+    others = sorted(
+        (folder / p.name).as_posix()
+        for folder in folders if (work / folder).is_dir()
+        for p in (work / folder).iterdir()
+        if p.is_file() and p.suffix.lower() in MANUSCRIPT_SUFFIXES and (folder / p.name).as_posix() not in saved
+    )
     for rel in rels:
         dest = work / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src / rel, dest)
-    print(json.dumps({"restored": len(rels), "to": str(work)}, ensure_ascii=False))
+    for p in others:
+        print(f"OTHER_MANUSCRIPT {p} — 보관본에 없는 원고가 작업 폴더에 함께 있습니다. 어느 원고를 쓸지 확인하세요",
+              file=sys.stderr)
+    print(json.dumps({"restored": len(rels), "to": str(work), "other_manuscripts": others}, ensure_ascii=False))
 
 
 def main(argv=None):

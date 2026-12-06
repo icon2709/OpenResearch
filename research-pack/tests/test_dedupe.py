@@ -61,6 +61,13 @@ class DedupeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertNotIn("Traceback", r.stderr)
 
+    # --- deferred minors ---
+    def test_same_title_year_but_different_dois_stay_apart(self):
+        d = self.dedupe([self.item("pubmed", "1", "Editorial", "2020", "10.1/a")],
+                        [self.item("openalex", "W2", "Editorial", "2020", "10.1/b")])
+        self.assertEqual(len(d["records"]), 2)
+        self.assertEqual(d["removed"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

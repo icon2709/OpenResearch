@@ -4,7 +4,8 @@
   dedupe.py <out.json> <in.json>...
 
 입력: {"source": "...", "results": [...]} 또는 항목 목록. 각 항목은 source, id, title, year, doi.
-같은 문헌: DOI가 같거나(대소문자·https://doi.org/ 무시), DOI가 없을 때 제목(문자·숫자만)과 연도가 같다.
+같은 문헌: DOI가 같거나(대소문자·https://doi.org/ 무시), 제목(문자·숫자만)과 연도가 같다.
+단, 두 항목 모두 DOI가 있는데 서로 다르면 제목·연도가 같아도 다른 문헌으로 둔다(사설, 학회 초록 등).
 출력: {"records": [...], "removed": N, "by_source": {DB: 입력 건수}}. 합쳐진 항목은 sources 목록을 가진다.
 종료 코드: 0 성공, 2 입력 오류.
 """
@@ -67,6 +68,8 @@ def main(argv=None):
             match = by_doi.get(doi) if doi else None
             if match is None and title_key[0]:
                 match = by_title.get(title_key)
+                if match is not None and doi and norm_doi(match.get("doi")) and norm_doi(match.get("doi")) != doi:
+                    match = None
             if match is not None:
                 removed += 1
                 if source not in match["sources"]:

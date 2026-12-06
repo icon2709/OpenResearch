@@ -8,6 +8,7 @@
             "columns": {"<열>": {"type": "number"|"text"|"category", "required": true,
                                  "min": 0, "max": 100, "allowed": ["..."]}}}
 출력 줄: ENCODING, PII, MISSING_COLUMN, MISSING_VALUE, FORMAT, RANGE, CATEGORY, DUP_ID
+NOTE 로 시작하는 줄은 참고용이며 통과/실패에 넣지 않는다(필수가 아닌 열의 빈 값).
 값은 출력하지 않는다(행 id만 최대 20개).
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
@@ -33,7 +34,7 @@ PII_VALUE_PATTERNS = [
     ("주민등록번호", re.compile(r"(?<!\d)\d{6}[- ]?[1-4]\d{6}(?!\d)")),
     ("이메일", re.compile(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}")),
 ]
-MISSING_MARKERS = {"", "na", "n/a", "-", ".", "측정불가", "결측"}
+MISSING_MARKERS = {"", "na", "n/a", "#n/a", "nan", "null", "-", ".", "측정불가", "미측정", "결측", "없음"}
 MAX_IDS = 20
 
 
@@ -138,7 +139,8 @@ def rule_findings(header, rows, rules) -> list[str]:
         for i, row in enumerate(rows):
             rid = row_id(i, row)
             value = (row.get(col) or "").strip()
-            if value.casefold() in MISSING_MARKERS:
+            # '없음'처럼 허용값 목록에 있으면 결측이 아니라 실제 응답이다.
+            if value.casefold() in MISSING_MARKERS and value not in (spec.get("allowed") or []):
                 missing.append(rid)
                 continue
             kind = spec.get("type", "text")
@@ -157,6 +159,8 @@ def rule_findings(header, rows, rules) -> list[str]:
                 bad_cat.append(rid)
         if missing and spec.get("required"):
             out.append(f"MISSING_VALUE {col} {len(missing)}건 (행: {ids_text(missing)})")
+        elif missing:
+            out.append(f"NOTE MISSING_VALUE {col} {len(missing)}건 필수 아님 (행: {ids_text(missing)})")
         if bad_format:
             out.append(f"FORMAT {col} {len(bad_format)}건 숫자가 아님 (행: {ids_text(bad_format)})")
         if out_range:
@@ -169,7 +173,7 @@ def rule_findings(header, rows, rules) -> list[str]:
 def finish(lines: list[str], ok_message: str):
     for line in lines:
         print(line)
-    if lines:
+    if any(not line.startswith("NOTE ") for line in lines):
         sys.exit(1)
     print(ok_message)
 
