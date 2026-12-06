@@ -1,0 +1,110 @@
+import hashlib
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from _load import run
+
+RULES = {"id_column": "pid", "columns": {
+    "근력_전": {"type": "number", "required": True, "min": 0, "max": 100},
+    "군": {"type": "category", "required": True, "allowed": ["실험", "대조"]},
+}}
+
+
+class DataCheckTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.rules = self.tmp / "rules.json"
+        self.rules.write_text(json.dumps(RULES, ensure_ascii=False), encoding="utf-8")
+
+    def csv(self, text, encoding="utf-8", name="d.csv"):
+        p = self.tmp / name
+        p.write_bytes(text.encode(encoding))
+        return p
+
+    def pii(self, p):
+        return run("study-checkin", "data_check", "pii", p)
+
+    def check(self, p):
+        return run("study-checkin", "data_check", "check", p, "--rules", self.rules)
+
+    def test_pii_header_names_are_flagged(self):
+        r = self.pii(self.csv("pid,이름,연락처,email\nP01,a,b,c\n"))
+        self.assertEqual(r.returncode, 1)
+        for col in ["이름", "연락처", "email"]:
+            self.assertIn(col, r.stdout)
+
+    def test_pii_values_are_flagged_but_never_printed(self):
+        r = self.pii(self.csv("pid,메모\nP01,010-1234-5678\nP02,900101-1234567\nP03,a@b.com\n"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("메모", r.stdout)
+        for value in ["010-1234-5678", "900101-1234567", "a@b.com"]:
+            self.assertNotIn(value, r.stdout + r.stderr)
+
+    def test_clean_file_passes_pii(self):
+        r = self.pii(self.csv("pid,근력_전,근력_후\nP01,30,35\n"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_check_stops_on_pii(self):
+        r = self.check(self.csv("pid,이름,근력_전,군\nP01,가,250,실험\n"))
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn("RANGE", r.stdout)
+
+    def test_clean_data_passes_check(self):
+        r = self.check(self.csv("pid,근력_전,군\nP01,30,실험\nP02,28.5,대조\n"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_missing_markers_counted(self):
+        rows = "".join(f"P{i:02d},{v},실험\n" for i, v in
+                       enumerate(["", " ", "NA", "N/A", "-", ".", "측정불가", "결측", "30"]))
+        r = self.check(self.csv("pid,근력_전,군\n" + rows))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("MISSING_VALUE 근력_전 8", r.stdout)
+        self.assertNotIn("FORMAT", r.stdout)
+
+    def test_non_numeric_in_number_column_reported_not_crash(self):
+        r = self.check(self.csv("pid,근력_전,군\nP01,12kg,실험\n"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("FORMAT 근력_전 1", r.stdout)
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_out_of_range_lists_row_ids(self):
+        r = self.check(self.csv("pid,근력_전,군\nP01,30,실험\nP07,250,대조\n"))
+        self.assertIn("RANGE 근력_전 1", r.stdout)
+        self.assertIn("P07", r.stdout)
+        self.assertNotIn("P01", r.stdout)
+
+    def test_category_not_allowed(self):
+        r = self.check(self.csv("pid,근력_전,군\nP01,30,기타\n"))
+        self.assertIn("CATEGORY 군 1", r.stdout)
+
+    def test_duplicate_ids_and_missing_columns_reported(self):
+        r = self.check(self.csv("pid,근력_전\nP01,30\nP01,31\n"))
+        self.assertIn("DUP_ID P01", r.stdout)
+        self.assertIn("MISSING_COLUMN 군", r.stdout)
+
+    def test_bom_and_cp949_files_are_read(self):
+        for enc, label in [("utf-8-sig", "utf-8"), ("cp949", "cp949")]:
+            with self.subTest(enc=enc):
+                r = self.check(self.csv("pid,근력_전,군\nP01,30,실험\n", encoding=enc, name=f"{enc}.csv"))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn(f"ENCODING {label}", r.stdout)
+
+    def test_original_file_is_not_modified(self):
+        p = self.csv("pid,근력_전,군\nP01,250,실험\n")
+        before = hashlib.sha256(p.read_bytes()).hexdigest()
+        self.check(p)
+        self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(), before)
+
+    def test_bad_rules_exits_2(self):
+        self.rules.write_text("{bad", encoding="utf-8")
+        r = self.check(self.csv("pid,근력_전,군\nP01,30,실험\n"))
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("Traceback", r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

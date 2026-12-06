@@ -12,6 +12,7 @@ REQUIRED_PHRASES: dict[str, list[str]] = {
     "study-kr-search": ["kr_search.py kci", "--raw-out", "KCI_API_KEY"],
     "study-cite-check": ["cite_check.py", "refs/raw", "말없이 빼지 않는다"],
     "study-plan": ["plan_check.py", "40-plan.md", "심의 통과를 뜻하지 않는다"],
+    "study-checkin": ["data_check.py pii", "읽기 전에", "50-log.md", "--origin real"],
 }
 
 
