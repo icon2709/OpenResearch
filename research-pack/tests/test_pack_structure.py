@@ -6,7 +6,9 @@ import unittest
 from _load import ROOT, frontmatter
 
 # Each skill task adds the phrases its SKILL.md must contain.
-REQUIRED_PHRASES: dict[str, list[str]] = {}
+REQUIRED_PHRASES: dict[str, list[str]] = {
+    "study-flow": ["study_state.py show", "STATE.md", "건너뛴 사유"],
+}
 
 
 def skill_dirs():
