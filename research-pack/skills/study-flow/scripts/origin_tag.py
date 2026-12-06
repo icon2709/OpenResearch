@@ -24,7 +24,8 @@ def fail(code: int, message: str):
 
 
 def study_area(path: Path) -> str | None:
-    parts = path.resolve().parts
+    # macOS 기본 파일시스템은 대소문자를 가리지 않으므로 Sim/, SIM/ 도 sim/ 으로 본다.
+    parts = [part.casefold() for part in path.resolve().parts]
     idx = [i for i, part in enumerate(parts) if part == "study"]
     if not idx or idx[-1] + 1 >= len(parts):
         return None
@@ -43,6 +44,14 @@ def cmd_tag(args):
     required = FOLDER_RULE.get(area)
     if required and required != args.origin:
         fail(1, f"'{area}/' 폴더에는 {required} 출처만 둘 수 있습니다: {path}")
+    old = meta_path(path)
+    if args.origin == "real" and old.is_file():
+        try:
+            previous = json.loads(old.read_text(encoding="utf-8")).get("origin")
+        except (ValueError, AttributeError):
+            previous = None
+        if previous == "simulated":
+            fail(1, f"시뮬레이션 꼬리표를 real 로 바꿀 수 없습니다. 실제 데이터는 data/ 또는 results/ 에 새 파일로 두세요: {path}")
     meta = {
         "origin": args.origin,
         "source": args.source,

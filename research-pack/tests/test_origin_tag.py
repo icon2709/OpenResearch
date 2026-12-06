@@ -67,6 +67,17 @@ class OriginTagTest(unittest.TestCase):
         f = self.make("results/t.csv")
         self.assertEqual(tag("read", f).returncode, 1)
 
+    # --- final review fixes ---
+    def test_case_variant_sim_folder_refuses_real(self):
+        f = self.make("Sim/run1/t.csv")
+        self.assertEqual(tag("tag", f, "--origin", "real", "--source", "s").returncode, 1)
+
+    def test_refuses_to_overwrite_simulated_tag_with_real(self):
+        f = self.make("other/t.csv")
+        tag("tag", f, "--origin", "simulated", "--source", "s")
+        self.assertEqual(tag("tag", f, "--origin", "real", "--source", "s").returncode, 1)
+        self.assertEqual(json.loads(tag("read", f).stdout)["origin"], "simulated")
+
 
 if __name__ == "__main__":
     unittest.main()

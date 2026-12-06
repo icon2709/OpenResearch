@@ -27,7 +27,9 @@ description: "인용 검증. 원고를 완료로 표시하기 전, 또는 참고
 
 ## 검사
 
-원고의 LaTeX 인용(`\cite`, `\citep`, `\citet`…)과 마크다운 인용(`[@key]`)을 모두 읽는다.
+원고의 LaTeX 인용(`\cite`, `\citep`, `\citet`, `\parencite`, `\textcite`, `\autocite`…)과 마크다운 인용(`[@key]`, 본문의 `@key`)을 모두 읽는다. `.tex` 원고에서는 `@`로 시작하는 LaTeX 매크로를 인용으로 보지 않는다.
+
+조회 원문 하나에 검색 결과가 여러 건 들어 있으면 **제목이 맞는 레코드만** 그 문헌의 원문으로 본다. 연도·제1저자·근거 구절도 그 레코드(와 `pdfs/<ref_id>.txt`)에서만 찾는다. 근거 구절은 세 단어 이상, 글자 10자 이상이어야 한다(한두 단어는 어디에나 있어 근거가 되지 못한다).
 
 ```sh
 python3 <skills>/study-cite-check/scripts/cite_check.py <study> <원고 파일> [<원고 파일>...]

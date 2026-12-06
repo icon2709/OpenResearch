@@ -8,12 +8,36 @@
 문제마다 한 줄: PROBLEM <id> <사유>
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
+import hashlib
 import json
+import os
 import sys
 from pathlib import Path, PurePosixPath
 
 FOLDER_RULE = {"sim": "simulated", "data": "real", "results": "real"}
 SECTIONS = ("results", "methods")
+REAL_AREAS = ("data", "results")
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def area_of(study: Path, path: Path) -> str | None:
+    """링크를 따라간 실제 위치가 study 안 어느 폴더인지(소문자로). study 밖이면 None.
+    macOS 파일시스템은 대소문자를 가리지 않으므로 casefold로 비교한다."""
+    root = str(study.resolve()).casefold().rstrip(os.sep) + os.sep
+    real = str(path.resolve()).casefold()
+    if not real.startswith(root):
+        return None
+    return real[len(root):].split(os.sep)[0]
+
+
+def sim_hashes(study: Path) -> set[str]:
+    sim = study / "sim"
+    if not sim.is_dir():
+        return set()
+    return {sha256(p) for p in sim.rglob("*") if p.is_file() and not p.name.endswith(".meta.json")}
 
 
 def main(argv=None):
@@ -42,6 +66,7 @@ def main(argv=None):
             items = None
 
     if items is not None:
+        sim_copies = sim_hashes(study)
         if not any(isinstance(i, dict) and i.get("section") == "results" for i in items):
             problems.append("PROBLEM - results-manifest.json 에 section이 results인 항목이 없습니다")
         for item in items:
@@ -67,11 +92,20 @@ def main(argv=None):
             except (OSError, ValueError, AttributeError):
                 problems.append(f"PROBLEM {item_id} 출처 꼬리표가 없습니다: {source}.meta.json")
                 continue
-            required = FOLDER_RULE.get(rel.parts[0])
+            area = area_of(study, path)
+            if area is None:
+                problems.append(f"PROBLEM {item_id} 원본이 링크를 따라가면 study 폴더 밖입니다: {source}")
+                continue
+            required = FOLDER_RULE.get(area)
             if required and origin != required:
-                problems.append(f"PROBLEM {item_id} '{rel.parts[0]}/' 폴더인데 꼬리표가 {origin} 입니다")
-            if section == "results" and origin != "real":
-                problems.append(f"PROBLEM {item_id} 결과 절에 실제 데이터가 아닌 출처({origin})가 들어 있습니다")
+                problems.append(f"PROBLEM {item_id} '{area}/' 폴더인데 꼬리표가 {origin} 입니다")
+            if section == "results":
+                if origin != "real":
+                    problems.append(f"PROBLEM {item_id} 결과 절에 실제 데이터가 아닌 출처({origin})가 들어 있습니다")
+                if area not in REAL_AREAS:
+                    problems.append(f"PROBLEM {item_id} 결과 절 원본은 data/ 또는 results/ 안에 있어야 합니다: {source}")
+                elif sha256(path) in sim_copies:
+                    problems.append(f"PROBLEM {item_id} 결과 원본이 sim/ 의 시뮬레이션 파일과 내용이 같습니다: {source}")
 
     for line in problems:
         print(line)

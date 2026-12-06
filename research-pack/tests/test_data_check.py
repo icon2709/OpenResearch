@@ -105,6 +105,33 @@ class DataCheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertNotIn("Traceback", r.stderr)
 
+    # --- final review fixes ---
+    def test_more_korean_pii_headers(self):
+        for col in ["대상자명", "참여자명", "핸드폰", "생일", "DOB", "tel", "메일", "우편번호"]:
+            with self.subTest(col=col):
+                self.assertEqual(self.pii(self.csv(f"pid,{col}\nP01,x\n", name="h.csv")).returncode, 1)
+
+    def test_measurement_name_columns_are_not_flagged(self):
+        self.assertEqual(self.pii(self.csv("pid,운동명,진단명\nP01,스쿼트,요통\n")).returncode, 0)
+
+    def test_international_and_landline_numbers_flagged(self):
+        for v in ["+82 10-1234-5678", "02-123-4567", "031-1234-5678"]:
+            with self.subTest(v=v):
+                r = self.pii(self.csv(f"pid,메모\nP01,{v}\n", name="v.csv"))
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn(v, r.stdout)
+
+    def test_bad_rule_types_exit_2(self):
+        for bad in [{"columns": {"근력_전": {"type": "number", "min": "0"}}},
+                    {"columns": {"근력_전": "number"}},
+                    {"columns": {"근력_전": {"type": "weird"}}},
+                    {"id_column": 3, "columns": {}}]:
+            with self.subTest(rules=bad):
+                self.rules.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+                r = self.check(self.csv("pid,근력_전,군\nP01,30,실험\n"))
+                self.assertEqual(r.returncode, 2)
+                self.assertNotIn("Traceback", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

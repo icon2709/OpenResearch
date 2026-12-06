@@ -19,7 +19,7 @@ class ProvenanceCheckTest(unittest.TestCase):
     def put(self, rel, origin=None):
         p = self.s / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text("x\n", encoding="utf-8")
+        p.write_text(f"{rel}\n", encoding="utf-8")  # 파일마다 내용이 달라야 sim 복사본 검사에 안 걸린다
         if origin:
             Path(str(p) + ".meta.json").write_text(
                 json.dumps({"origin": origin, "source": "t", "created": "2027-01-01T00:00:00"}), encoding="utf-8")
@@ -83,6 +83,32 @@ class ProvenanceCheckTest(unittest.TestCase):
         r = self.check()
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("Traceback", r.stderr)
+
+    # --- final review fixes ---
+    def test_results_source_outside_data_or_results_fails(self):
+        self.put("paper/figs/t.csv", "real")
+        self.manifest(self.ok_items() + [{"id": "copy", "section": "results", "source": "paper/figs/t.csv"}])
+        self.assertIn("PROBLEM copy", self.check().stdout)
+
+    def test_results_source_identical_to_sim_file_fails(self):
+        (self.s / "results" / "dup.csv").write_bytes((self.s / "sim" / "baseline" / "power.csv").read_bytes())
+        Path(str(self.s / "results" / "dup.csv") + ".meta.json").write_text(
+            json.dumps({"origin": "real", "source": "t", "created": "x"}), encoding="utf-8")
+        self.manifest(self.ok_items() + [{"id": "dup", "section": "results", "source": "results/dup.csv"}])
+        self.assertIn("PROBLEM dup", self.check().stdout)
+
+    def test_case_variant_of_sim_folder_fails(self):
+        self.manifest(self.ok_items() + [{"id": "case", "section": "results", "source": "SIM/baseline/power.csv"}])
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+
+    def test_symlink_into_sim_fails(self):
+        link = self.s / "results" / "link.csv"
+        link.symlink_to(self.s / "sim" / "baseline" / "power.csv")
+        Path(str(link) + ".meta.json").write_text(json.dumps({"origin": "real", "source": "t", "created": "x"}),
+                                                  encoding="utf-8")
+        self.manifest(self.ok_items() + [{"id": "lnk", "section": "results", "source": "results/link.csv"}])
+        self.assertIn("PROBLEM lnk", self.check().stdout)
 
 
 if __name__ == "__main__":

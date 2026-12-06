@@ -128,6 +128,44 @@ class CiteCheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertNotIn("Traceback", r.stderr)
 
+    # --- final review fixes ---
+    def test_short_quote_fails(self):
+        self.write_ev('kim2021,x,"Strength",abstract\nhong2020,근력 증가,근력이 유의하게 증가하였다,초록\n')
+        self.assertIn(["QUOTE_NOT_FOUND", "kim2021"], self.problems(self.check()))
+
+    def test_quote_from_other_record_in_same_raw_fails(self):
+        (self.s / "refs" / "raw" / "hong2020.xml").write_text(
+            "<MetaData><outputData>"
+            "<record><t>전신 전기근육자극의 효과</t><y>2020</y><a>홍길동(가상대)</a>"
+            "<ab>근력이 유의하게 증가하였다 &amp; 유지되었다.</ab></record>"
+            "<record><t>커피와 암</t><y>2018</y><a>최영희</a>"
+            "<ab>커피는 모든 환자의 암을 완치하였다.</ab></record>"
+            "</outputData></MetaData>", encoding="utf-8")
+        self.write_ev('kim2021,EMS improves strength,"Strength increased by 12%",abstract\n'
+                      'hong2020,커피 효과,커피는 모든 환자의 암을 완치하였다,초록\n')
+        self.assertIn(["QUOTE_NOT_FOUND", "hong2020"], self.problems(self.check()))
+
+    def test_metadata_from_other_record_in_same_json_fails(self):
+        (self.s / "refs" / "raw" / "kim2021.json").write_text(json.dumps({"results": [
+            {"title": "Effects of EMS on Strength", "year": 2019, "authors": ["Park"],
+             "abstract": "Strength increased by 12% after eight weeks."},
+            {"title": "Unrelated", "year": 2021, "authors": ["Kim"], "abstract": "x"}]}), encoding="utf-8")
+        self.assertIn(["MISMATCH", "kim2021"], self.problems(self.check()))
+
+    def test_more_citation_forms_are_extracted(self):
+        self.assertEqual(m.cited_keys(r"\Citet{a} \Citep{b} \parencite{c} \textcite[p.2]{d} \autocite{e}"),
+                         set("abcde"))
+        self.assertEqual(m.cited_keys("@fake2020 says so, and [@김2020]. Mail a@b.com"), {"fake2020", "김2020"})
+        self.assertEqual(m.cited_keys("see @smith2020."), {"smith2020"})
+
+    def test_tex_files_ignore_at_macros(self):
+        self.assertEqual(m.cited_keys(r"\makeatletter\@ifnextchar \cite{a}", markdown=False), {"a"})
+
+    def test_in_text_markdown_citation_of_unknown_ref_fails(self):
+        md = self.tmp / "p.md"
+        md.write_text("[@kim2021; @hong2020] and @ghost2020 says.", encoding="utf-8")
+        self.assertIn(["UNKNOWN_REF", "ghost2020"], self.problems(self.check(md)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -26,7 +26,12 @@ class RefsExportTest(unittest.TestCase):
 
     def export(self, fmt):
         out = self.tmp / ("refs.tex" if fmt == "latex" else "refs.json")
-        r = run("study-write", "refs_export", self.s, "--format", fmt, "--out", out)
+        args = ["--format", fmt, "--out", out]
+        if fmt == "latex":
+            paper = self.tmp / "all.tex"
+            paper.write_text(r"\citep{k1,k2,k3} \citet{h1} \cite{s1}", encoding="utf-8")
+            args += ["--cited-in", paper]
+        r = run("study-write", "refs_export", self.s, *args)
         self.assertEqual(r.returncode, 0, r.stderr)
         return out.read_text(encoding="utf-8")
 
@@ -61,6 +66,22 @@ class RefsExportTest(unittest.TestCase):
         r = run("study-write", "refs_export", self.s, "--format", "latex", "--out", self.tmp / "x.tex")
         self.assertEqual(r.returncode, 2)
         self.assertNotIn("Traceback", r.stderr)
+
+    # --- final review fixes ---
+    def test_latex_requires_cited_in(self):
+        r = run("study-write", "refs_export", self.s, "--format", "latex", "--out", self.tmp / "x.tex")
+        self.assertEqual(r.returncode, 2)
+
+    def test_latex_exports_only_cited_refs(self):
+        paper = self.tmp / "p.tex"
+        paper.write_text(r"\citep{k1} \citet{h1}", encoding="utf-8")
+        out = self.tmp / "r.tex"
+        r = run("study-write", "refs_export", self.s, "--format", "latex", "--out", out, "--cited-in", paper)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = out.read_text(encoding="utf-8")
+        self.assertIn("{k1}", t)
+        self.assertIn("{h1}", t)
+        self.assertNotIn("{k2}", t)
 
 
 if __name__ == "__main__":

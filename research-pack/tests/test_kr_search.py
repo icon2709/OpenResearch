@@ -122,6 +122,27 @@ class KrSearchTest(unittest.TestCase):
         self.assertEqual((d["source"], d["query"], d["field"]), ("kci", "근력", "title"))
         self.assertEqual(len(d["results"]), 2)
 
+    # --- final review fixes ---
+    def test_bad_base_url_exits_4_without_key_or_traceback(self):
+        for base in ["open.kci.go.kr/openApiSearch.kci", "https://open kci.go.kr/x"]:
+            with self.subTest(base=base):
+                env = dict(self.env, KCI_API_KEY="SECRETKEY123", KCI_API_BASE=base)
+                r = run("study-kr-search", "kr_search", "kci", "근력", env=env)
+                self.assertIn(r.returncode, (2, 4))
+                self.assertNotIn("SECRETKEY123", r.stdout + r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+
+    def test_raw_out_not_written_on_error_response(self):
+        raw = read("kci_error.xml").encode("utf-8")
+        original = m.urlopen
+        m.urlopen = lambda url, timeout=None: FakeResponse(raw)
+        self.addCleanup(setattr, m, "urlopen", original)
+        out = self.tmp / "err.xml"
+        with self.assertRaises(SystemExit) as cm, contextlib.redirect_stderr(io.StringIO()):
+            m.main(["kci", "근력", "--raw-out", str(out)], environ={"KCI_API_KEY": "K"})
+        self.assertEqual(cm.exception.code, 4)
+        self.assertFalse(out.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

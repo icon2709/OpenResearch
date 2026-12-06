@@ -16,9 +16,13 @@ import sys
 import unicodedata
 from pathlib import Path
 
-LATEX_CITE = re.compile(r"\\cite[a-zA-Z]*\*?(?:\[[^\]]*\])*\{([^}]*)\}")
-MD_BRACKET = re.compile(r"\[([^\[\]]*@[^\[\]]*)\]")
-MD_KEY = re.compile(r"@([A-Za-z0-9_-]+)")
+LATEX_CITE = re.compile(r"\\[A-Za-z]*[Cc]ite[A-Za-z]*\*?(?:\[[^\]]*\])*\{([^}]*)\}")
+# Pandoc 인용: [@key], @key 본문 인용. 이메일(a@b.com)과 \@ 매크로는 앞 글자로 걸러낸다.
+MD_KEY = re.compile(r"(?<![\w.@\\])@(\w[\w:.#$%&+?<>~/-]*)")
+MD_TRAILING = ":.#$%&+?<>~/-"
+XML_RECORD = re.compile(r"<record\b[^>]*>.*?</record>", re.S)
+MIN_QUOTE_WORDS = 3
+MIN_QUOTE_CHARS = 10
 
 
 def fail(code: int, message: str):
@@ -26,12 +30,15 @@ def fail(code: int, message: str):
     sys.exit(code)
 
 
-def cited_keys(text: str) -> set[str]:
+def cited_keys(text: str, markdown: bool = True) -> set[str]:
     keys = set()
     for group in LATEX_CITE.findall(text):
         keys.update(k.strip() for k in group.split(",") if k.strip())
-    for group in MD_BRACKET.findall(text):
-        keys.update(MD_KEY.findall(group))
+    if markdown:
+        for key in MD_KEY.findall(text):
+            key = key.rstrip(MD_TRAILING)
+            if key:
+                keys.add(key)
     return keys
 
 
@@ -52,11 +59,22 @@ def _strings(value):
 
 
 def record_text(path: Path) -> str:
+    return "\n".join(record_texts(path))
+
+
+def record_texts(path: Path) -> list[str]:
+    """조회 원문 파일을 레코드 단위로 나눈다. 검색 결과에 다른 논문이 섞여 있어도
+    그 논문의 서지·구절이 이 문헌의 근거로 쓰이지 않게 하려는 것이다."""
     text = path.read_text(encoding="utf-8-sig", errors="replace")
     try:
-        return "\n".join(_strings(json.loads(text)))
+        data = json.loads(text)
     except ValueError:
-        return html.unescape(text)
+        parts = XML_RECORD.findall(text) or [text]
+        return [html.unescape(p) for p in parts]
+    items = data.get("results") if isinstance(data, dict) else data
+    if not isinstance(items, list) or not items:
+        items = [data]
+    return ["\n".join(_strings(item)) for item in items]
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -89,7 +107,8 @@ def main(argv=None):
 
     keys = set()
     for p in manuscripts:
-        keys |= cited_keys(p.read_text(encoding="utf-8-sig", errors="replace"))
+        keys |= cited_keys(p.read_text(encoding="utf-8-sig", errors="replace"),
+                           markdown=p.suffix.lower() != ".tex")
     if not keys:
         problem("NO_CITATIONS", "-", "원고에서 인용을 하나도 찾지 못했습니다")
 
@@ -119,17 +138,25 @@ def main(argv=None):
         if not sources:
             problem("NO_RAW", key, "refs/raw/ 조회 원문과 pdfs/ 본문이 모두 없습니다")
             continue
-        haystack = normalize("\n".join(record_text(p) for p in sources))
-        for field, value in (("title", row.get("title", "")), ("year", row.get("year", "")),
-                             ("first_author", first_author_key(row.get("authors", "")))):
-            if not normalize(value) or normalize(value) not in haystack:
-                problem("MISMATCH", key, f"{field} '{value}' 이(가) 원문과 맞지 않습니다")
+        title = normalize(row.get("title", ""))
+        records = [normalize(r) for p in raws for r in record_texts(p)]
+        matched = [r for r in records if title and title in r]
+        pdf_text = [normalize(record_text(pdf))] if pdf.is_file() else []
+        haystack = "\n".join(matched + pdf_text)
+        if not title or not any(title in r for r in matched + pdf_text):
+            problem("MISMATCH", key, f"title '{row.get('title', '')}' 이(가) 원문 레코드와 맞지 않습니다")
+        else:
+            for field, value in (("year", row.get("year", "")),
+                                 ("first_author", first_author_key(row.get("authors", "")))):
+                if not normalize(value) or normalize(value) not in haystack:
+                    problem("MISMATCH", key, f"{field} '{value}' 이(가) 원문과 맞지 않습니다")
         rows = evidence.get(key, [])
         if not rows:
             problem("NO_EVIDENCE", key, "20-evidence.csv에 근거 구절이 없습니다")
         for ev in rows:
             quote = ev.get("quote", "")
-            if not normalize(quote) or normalize(quote) not in haystack:
+            too_short = len(quote.split()) < MIN_QUOTE_WORDS or len(normalize(quote)) < MIN_QUOTE_CHARS
+            if too_short or normalize(quote) not in haystack:
                 short = quote if len(quote) <= 40 else quote[:40] + "…"
                 problem("QUOTE_NOT_FOUND", key, f"근거 구절이 원문에 없습니다: '{short}'")
 

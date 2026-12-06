@@ -9,6 +9,7 @@
 종료 코드: 0 성공, 2 입력 오류, 3 인증키 없음, 4 KCI 서버·응답 오류.
 """
 import argparse
+import http.client
 import json
 import os
 import re
@@ -181,6 +182,8 @@ def main(argv=None, environ=None):
     if not key:
         fail(3, KEY_HINT)
     base = (environ.get("KCI_API_BASE") or "").strip() or DEFAULT_BASE
+    if not re.match(r"https?://\S+$", base):
+        fail(2, "KCI_API_BASE 는 http:// 또는 https:// 로 시작하고 빈칸이 없는 주소여야 합니다.")
     url = build_url(base, key, args.query, args.field, args.limit, args.page, args.date_from, args.date_to)
     try:
         raw = fetch(url)
@@ -189,15 +192,19 @@ def main(argv=None, environ=None):
     except (urllib.error.URLError, OSError) as e:
         reason = getattr(e, "reason", e)
         fail(4, f"KCI 서버에 연결하지 못했습니다 ({reason.__class__.__name__}). 네트워크와 요청 주소를 확인하세요.")
+    except (ValueError, http.client.HTTPException) as e:
+        # 메시지에 요청 주소(=인증키)가 들어갈 수 있어 종류만 알린다.
+        fail(4, f"KCI 요청을 보내지 못했습니다 ({e.__class__.__name__}). 요청 주소(KCI_API_BASE)를 확인하세요.")
     text = raw.decode("utf-8", errors="replace")
-    if args.raw_out:
-        out = Path(args.raw_out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(raw)
     try:
         parsed = parse_kci(text)
     except ApiError as e:
         fail(4, str(e))
+    if args.raw_out:
+        # 정상 응답만 원문으로 남긴다. 오류 응답이 근거 원문으로 쓰이면 안 된다.
+        out = Path(args.raw_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(raw)
     result = {"source": "kci", "query": args.query, "field": args.field, **parsed}
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

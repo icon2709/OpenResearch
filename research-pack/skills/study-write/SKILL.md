@@ -67,7 +67,7 @@ python3 <skills>/study-cite-check/scripts/cite_check.py <study> paper.tex
 2. 머리말·컴파일·그림 규칙은 `orx-paper`를 그대로 따른다.
 3. 참고문헌은 `20-refs.csv`에서 만들어 틀의 `thebibliography` 블록과 바꾼다.
    ```sh
-   python3 <skills>/study-write/scripts/refs_export.py <study> --format latex --out refs.tex
+   python3 <skills>/study-write/scripts/refs_export.py <study> --format latex --out refs.tex --cited-in paper.tex
    ```
 
 ### 국내 학술지 (마크다운 → 워드)

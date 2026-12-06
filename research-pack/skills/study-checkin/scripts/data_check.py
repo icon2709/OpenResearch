@@ -20,10 +20,16 @@ import re
 import sys
 from pathlib import Path
 
-PII_HEADER_WORDS = ["이름", "성명", "성함", "name", "전화", "연락처", "휴대", "phone", "mobile",
-                    "주민", "rrn", "ssn", "이메일", "email", "e-mail", "주소", "address", "생년월일", "birth"]
+PII_HEADER_WORDS = ["이름", "성명", "성함", "name", "전화", "연락처", "휴대", "핸드폰", "폰", "phone", "mobile",
+                    "tel", "주민", "rrn", "ssn", "이메일", "메일", "email", "e-mail", "주소", "우편", "address",
+                    "생년월일", "생일", "birth", "dob"]
+# '대상자명', '참여자명'처럼 '명'으로 끝나는 열은 사람 이름일 수 있어 막는다. 아래는 측정 항목 이름이라 허용한다.
+NAME_SUFFIX_ALLOWED = {"병명", "약물명", "진단명", "질환명", "검사명", "기관명", "학교명", "종목명", "운동명",
+                       "프로그램명", "변수명"}
 PII_VALUE_PATTERNS = [
     ("휴대전화번호", re.compile(r"(?<!\d)01[016789][- ]?\d{3,4}[- ]?\d{4}(?!\d)")),
+    ("국제전화번호", re.compile(r"\+82[- ]?0?1[016789][- ]?\d{3,4}[- ]?\d{4}(?!\d)")),
+    ("유선전화번호", re.compile(r"(?<!\d)0\d{1,2}-\d{3,4}-\d{4}(?!\d)")),
     ("주민등록번호", re.compile(r"(?<!\d)\d{6}[- ]?[1-4]\d{6}(?!\d)")),
     ("이메일", re.compile(r"[^@\s]+@[^@\s]+\.[A-Za-z]{2,}")),
 ]
@@ -60,6 +66,8 @@ def pii_findings(header: list[str], rows: list[dict]) -> list[str]:
     for col in header:
         low = col.lower()
         word = next((w for w in PII_HEADER_WORDS if w in low), None)
+        if not word and col.endswith("명") and col not in NAME_SUFFIX_ALLOWED:
+            word = "명"
         if word:
             found.append(f"PII {col} 열 이름이 개인정보로 보입니다('{word}')")
             continue
@@ -75,12 +83,37 @@ def ids_text(ids: list[str]) -> str:
     return shown + (f" 외 {len(ids) - MAX_IDS}건" if len(ids) > MAX_IDS else "")
 
 
+def is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def validate_rules(rules) -> None:
+    """규칙 파일 형식이 틀리면 종료 코드 2로 멈춘다(점검 결과로 오해하지 않게)."""
+    if not isinstance(rules, dict):
+        fail(2, "규칙 파일은 JSON 객체여야 합니다.")
+    if "id_column" in rules and not isinstance(rules["id_column"], str):
+        fail(2, "규칙 파일의 id_column은 문자열이어야 합니다.")
+    columns = rules.get("columns", {})
+    if not isinstance(columns, dict):
+        fail(2, "규칙 파일의 columns는 객체여야 합니다.")
+    for col, spec in columns.items():
+        if not isinstance(spec, dict):
+            fail(2, f"규칙 파일의 columns.{col} 은 객체여야 합니다.")
+        if spec.get("type", "text") not in ("number", "text", "category"):
+            fail(2, f"columns.{col}.type 은 number, text, category 중 하나여야 합니다.")
+        for key in ("min", "max"):
+            if key in spec and spec[key] is not None and not is_number(spec[key]):
+                fail(2, f"columns.{col}.{key} 는 숫자여야 합니다.")
+        if "allowed" in spec and not isinstance(spec["allowed"], list):
+            fail(2, f"columns.{col}.allowed 는 목록이어야 합니다.")
+        if "required" in spec and not isinstance(spec["required"], bool):
+            fail(2, f"columns.{col}.required 는 true 또는 false여야 합니다.")
+
+
 def rule_findings(header, rows, rules) -> list[str]:
     out = []
     id_col = rules.get("id_column")
     columns = rules.get("columns", {})
-    if not isinstance(columns, dict):
-        fail(2, "규칙 파일의 columns는 객체여야 합니다.")
     for col in ([id_col] if id_col else []) + list(columns):
         if col not in header:
             out.append(f"MISSING_COLUMN {col}")
@@ -152,8 +185,7 @@ def cmd_check(args):
         rules = json.loads(Path(args.rules).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         fail(2, f"규칙 파일을 읽지 못했습니다: {args.rules}")
-    if not isinstance(rules, dict):
-        fail(2, "규칙 파일은 JSON 객체여야 합니다.")
+    validate_rules(rules)
     header, rows, encoding = read_table(Path(args.csv))
     print(f"ENCODING {encoding}")
     pii = pii_findings(header, rows)

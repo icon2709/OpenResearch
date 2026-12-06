@@ -32,7 +32,7 @@ python3 <skills>/study-kr-search/scripts/kr_search.py kci "근감소증" --field
 
 인증키는 사용자가 직접 KCI 누리집(www.kci.go.kr)의 "OPEN API 키신청"에서 발급받아 환경 변수
 `KCI_API_KEY`에 넣거나 `~/.config/research-pack/keys.json`에 `{"kci": "<키>"}`로 저장한다(권한 600).
-인증키를 대화, 파일, 커밋에 적지 않는다. 요청 주소가 바뀌었으면 환경 변수 `KCI_API_BASE`로 덮어쓴다.
+인증키를 대화, 파일, 커밋에 적지 않는다. 요청 주소가 바뀌었으면 환경 변수 `KCI_API_BASE`(http:// 또는 https:// 로 시작)로 덮어쓴다.
 
 ## 고른 문헌 기록
 
@@ -42,6 +42,7 @@ python3 <skills>/study-kr-search/scripts/kr_search.py kci "근감소증" --field
 2. 그 문헌이 나오는 검색을 `--raw-out`을 붙여 다시 실행해 응답 원문을 저장한다.
    ```sh
    python3 <skills>/study-kr-search/scripts/kr_search.py kci "<그 논문의 제목>" --raw-out <study>/refs/raw/<ref_id>.xml
+   오류 응답은 저장하지 않는다. 응답에 다른 논문이 함께 들어 있어도 인용 검증은 제목이 맞는 레코드만 본다.
    ```
 3. `<study>/20-refs.csv`에 한 줄을 더한다. `source`는 `kci`, `source_id`는 결과의 `id`.
    저자는 한글 이름 그대로 `;`로 구분한다.

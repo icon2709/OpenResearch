@@ -25,7 +25,8 @@ def fail(code: int, message: str):
 
 
 def study_area(path: Path) -> str | None:
-    parts = path.resolve().parts
+    # macOS 기본 파일시스템은 대소문자를 가리지 않으므로 Sim/, SIM/ 도 sim/ 으로 본다.
+    parts = [part.casefold() for part in path.resolve().parts]
     idx = [i for i, part in enumerate(parts) if part == "study"]
     if not idx or idx[-1] + 1 >= len(parts):
         return None
