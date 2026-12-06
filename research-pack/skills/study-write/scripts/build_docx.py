@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """마크다운 원고를 워드(.docx)로 만든다 (pandoc 필요).
 
-  build_docx.py <원고.md> --out <파일.docx> [--reference-doc <양식.docx>]
+  build_docx.py <원고.md> --out <파일.docx> [--journal kjpe] [--reference-doc <양식.docx>]
                 [--bibliography <refs.json>] [--csl <파일.csl>]
+
+--journal: assets/journals/<이름>/ 의 인용 양식(<이름>.csl)과 워드 서식(reference.docx)을 쓴다.
+           --csl, --reference-doc 을 함께 주면 그쪽이 우선한다.
 
 종료 코드: 0 성공, 2 입력 오류, 3 pandoc 없음, 4 pandoc 실행 실패.
 """
@@ -13,7 +16,13 @@ import sys
 from pathlib import Path
 
 # --csl 을 주지 않으면 쓰는 기본 인용 양식: (김민수, 이영희, 2021), (김민수 외, 2021)
-DEFAULT_CSL = Path(__file__).resolve().parent.parent / "assets" / "kr-author-date.csl"
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+DEFAULT_CSL = ASSETS / "kr-author-date.csl"
+JOURNALS = ASSETS / "journals"
+
+
+def journal_names() -> list[str]:
+    return sorted(p.name for p in JOURNALS.iterdir() if p.is_dir()) if JOURNALS.is_dir() else []
 
 
 def fail(code: int, message: str):
@@ -36,10 +45,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="워드 파일 만들기")
     parser.add_argument("md")
     parser.add_argument("--out", required=True)
+    parser.add_argument("--journal", choices=journal_names())
     parser.add_argument("--reference-doc")
     parser.add_argument("--bibliography")
     parser.add_argument("--csl")
     args = parser.parse_args(argv)
+    if args.journal:
+        folder = JOURNALS / args.journal
+        args.csl = args.csl or str(folder / f"{args.journal}.csl")
+        if (folder / "reference.docx").is_file():
+            args.reference_doc = args.reference_doc or str(folder / "reference.docx")
     for label, value in (("원고", args.md), ("--reference-doc", args.reference_doc),
                          ("--bibliography", args.bibliography), ("--csl", args.csl)):
         if value and not Path(value).is_file():

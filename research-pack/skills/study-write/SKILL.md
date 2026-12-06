@@ -75,6 +75,10 @@ python3 <skills>/study-cite-check/scripts/cite_check.py <study> paper.tex
 ### 국내 학술지 (마크다운 → 워드)
 
 1. 원고는 `paper.md`로 쓰고 인용은 `[@ref_id]`로 단다.
+   **한국체육학회지**에 낼 원고는 `<skills>/study-write/assets/journals/kjpe/manuscript.md`를 복사해 시작하고
+   워드 변환에 `--journal kjpe`를 붙인다(인용 양식과 휴먼명조 10pt 서식이 함께 적용된다).
+   이 학회지는 원고에 저자 정보를 넣지 않고, 문장 속 인용은 `홍길동, 김길수[-@ref_id]의 연구`처럼 쓴다.
+   투고 전 체크: 한글(HWP)로 저장, KCI 문헌 유사도 검사 결과, 저작권이전동의서·연구윤리확약서(투고 시스템).
 2. 참고문헌을 CSL-JSON으로 내보내고 워드 파일을 만든다.
    ```sh
    python3 <skills>/study-write/scripts/refs_export.py <study> --format csljson --out refs.json

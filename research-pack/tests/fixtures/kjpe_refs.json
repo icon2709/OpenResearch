@@ -1,0 +1,190 @@
+[
+ {
+  "id": "hong1",
+  "type": "article-journal",
+  "title": "학생체력검사의 평가방법 개선 방안",
+  "container-title": "한국체육학회지",
+  "volume": "32",
+  "issue": "2",
+  "page": "512-530",
+  "issued": {
+   "date-parts": [
+    [
+     2019
+    ]
+   ]
+  },
+  "author": [
+   {
+    "literal": "홍길동"
+   }
+  ]
+ },
+ {
+  "id": "hong2",
+  "type": "article-journal",
+  "title": "두 저자 논문",
+  "container-title": "한국체육학회지",
+  "volume": "32",
+  "issue": "2",
+  "page": "1-9",
+  "issued": {
+   "date-parts": [
+    [
+     2019
+    ]
+   ]
+  },
+  "author": [
+   {
+    "literal": "홍길동"
+   },
+   {
+    "literal": "김길수"
+   }
+  ]
+ },
+ {
+  "id": "hong3",
+  "type": "article-journal",
+  "title": "세 저자 논문",
+  "container-title": "한국체육학회지",
+  "volume": "30",
+  "issue": "1",
+  "page": "1-9",
+  "issued": {
+   "date-parts": [
+    [
+     2016
+    ]
+   ]
+  },
+  "author": [
+   {
+    "literal": "홍길동"
+   },
+   {
+    "literal": "홍춘희"
+   },
+   {
+    "literal": "김길수"
+   }
+  ]
+ },
+ {
+  "id": "hong6",
+  "type": "article-journal",
+  "title": "여섯 저자 논문",
+  "container-title": "한국체육학회지",
+  "volume": "30",
+  "issue": "1",
+  "page": "1-9",
+  "issued": {
+   "date-parts": [
+    [
+     2019
+    ]
+   ]
+  },
+  "author": [
+   {
+    "literal": "가"
+   },
+   {
+    "literal": "나"
+   },
+   {
+    "literal": "다"
+   },
+   {
+    "literal": "라"
+   },
+   {
+    "literal": "마"
+   },
+   {
+    "literal": "바"
+   }
+  ]
+ },
+ {
+  "id": "gide",
+  "type": "article-journal",
+  "language": "en",
+  "title": "The ADA and the hiring process",
+  "container-title": "Consulting Psychology Journal",
+  "volume": "45",
+  "issue": "2",
+  "page": "10-36",
+  "issued": {
+   "date-parts": [
+    [
+     1994
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Gide",
+    "given": "Charles"
+   },
+   {
+    "family": "Rist",
+    "given": "Charles"
+   }
+  ],
+  "DOI": "10.1/x"
+ },
+ {
+  "id": "will",
+  "type": "article-journal",
+  "language": "en",
+  "title": "Exercise study",
+  "container-title": "Journal of Sport",
+  "volume": "1",
+  "page": "1-2",
+  "issued": {
+   "date-parts": [
+    [
+     2016
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Williams",
+    "given": "Anna"
+   },
+   {
+    "family": "Johnes",
+    "given": "Bob"
+   },
+   {
+    "family": "Lee",
+    "given": "Chan Ho"
+   }
+  ]
+ },
+ {
+  "id": "muller",
+  "type": "article-journal",
+  "language": "en",
+  "title": "Solo",
+  "container-title": "Journal X",
+  "volume": "2",
+  "page": "3-4",
+  "issued": {
+   "date-parts": [
+    [
+     2000
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Muller",
+    "given": "Hans"
+   }
+  ]
+ }
+]

@@ -108,6 +108,12 @@ class RefsExportTest(unittest.TestCase):
         self.assertIn(r"\bibitem[김민수, 이영희(2021)]{a2}", t)
         self.assertIn(r"\bibitem[김민수 외(2021)]{a3}", t)
 
+    # --- 한국체육학회지 양식용 언어 표시 ---
+    def test_csljson_marks_only_non_korean_items_as_english(self):
+        items = {i["id"]: i for i in json.loads(self.export("csljson"))}
+        self.assertEqual(items["k1"]["language"], "en")
+        self.assertNotIn("language", items["h1"])
+
 
 if __name__ == "__main__":
     unittest.main()

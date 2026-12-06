@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 한국체육학회지 투고규정 제10조(인용)·제11조(참고문헌), 2019-06-01 개정판 기준 (kahperd.or.kr/html/sub11.asp).
+     국문 문헌: 저자 이름 전부, 2인 "홍길동, 김길수", 3~5인 첫 인용 전원·반복 "홍길동 등", 6인 이상 처음부터 "등".
+                참고문헌 "홍길동, 김길수(2019). 제목. **학술지**, **권**(호), 쪽."
+     외국 문헌: 성만, 2인 "Gide & Rist", 3~5인 첫 인용 전원·반복 "et al.", 6인 이상 처음부터 "et al.".
+                참고문헌 APA "Gide, C., & Rist, C. (1994). Title. *Journal*, *45*(2), 10-36. doi: ..."
+     정렬: 국문 가나다 → 외국 알파벳.
+     국문/외국 구분: refs_export.py 가 CSL-JSON 에서 외국 문헌에만 "language": "en" 을 단다.
+       (pandoc 의 citeproc 이 locale 조건을 구분하지 못해 변수 유무로 가른다.) -->
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" default-locale="ko-KR"
+       demote-non-dropping-particle="never">
+  <info><title>한국체육학회지 (The Korean Journal of Physical Education), research-pack</title><id>research-pack-kjpe</id><updated>2026-12-07T00:00:00+00:00</updated></info>
+  <locale xml:lang="ko-KR"><terms><term name="et-al">et al.</term><term name="and others">등</term></terms></locale>
+  <macro name="cite-names">
+    <choose>
+      <if variable="language">
+        <names variable="author"><name form="short" and="symbol" delimiter=", " delimiter-precedes-last="contextual"/><et-al term="et-al" prefix=" "/></names>
+      </if>
+      <else>
+        <names variable="author"><name form="short" delimiter=", " delimiter-precedes-last="always"/><et-al term="and others" prefix=" "/></names>
+      </else>
+    </choose>
+  </macro>
+  <macro name="year"><date variable="issued"><date-part name="year"/></date></macro>
+  <macro name="lang-rank"><choose><if variable="language"><text value="2"/></if><else><text value="1"/></else></choose></macro>
+  <macro name="bib-names"><names variable="author"><name name-as-sort-order="all"/></names></macro>
+  <citation et-al-min="6" et-al-use-first="1" et-al-subsequent-min="3" et-al-subsequent-use-first="1"
+            disambiguate-add-year-suffix="true">
+    <layout prefix="(" suffix=")" delimiter="; ">
+      <group delimiter=", "><text macro="cite-names"/><text macro="year"/></group>
+    </layout>
+  </citation>
+  <bibliography hanging-indent="true">
+    <sort><key macro="lang-rank"/><key macro="bib-names"/><key macro="year"/></sort>
+    <layout>
+      <choose>
+        <if variable="language">
+          <group delimiter=" ">
+            <names variable="author"><name name-as-sort-order="all" sort-separator=", " initialize-with=". " and="symbol" delimiter=", " delimiter-precedes-last="always"/></names>
+            <text macro="year" prefix="(" suffix=")."/>
+            <text variable="title" suffix="."/>
+            <group delimiter=", " suffix=".">
+              <text variable="container-title" font-style="italic"/>
+              <group><text variable="volume" font-style="italic"/><text variable="issue" prefix="(" suffix=")"/></group>
+              <text variable="page"/>
+            </group>
+            <text variable="DOI" prefix="doi: "/>
+          </group>
+        </if>
+        <else>
+          <group delimiter=" ">
+            <group><names variable="author"><name delimiter=", " delimiter-precedes-last="always"/></names><text macro="year" prefix="(" suffix=")."/></group>
+            <text variable="title" suffix="."/>
+            <group delimiter=", " suffix=".">
+              <text variable="container-title" font-weight="bold"/>
+              <group><text variable="volume" font-weight="bold"/><text variable="issue" prefix="(" suffix=")"/></group>
+              <text variable="page"/>
+            </group>
+            <text variable="DOI" prefix="doi: "/>
+          </group>
+        </else>
+      </choose>
+    </layout>
+  </bibliography>
+</style>

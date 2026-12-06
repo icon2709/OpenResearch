@@ -109,6 +109,10 @@ def csl_item(row) -> dict:
         authors.append({"family": family, "given": given} if given else {"literal": family})
     if authors:
         item["author"] = authors
+    # 학술지 양식(.csl)이 국문/외국 문헌을 가를 수 있게 외국 문헌에만 language 를 단다.
+    first = (split_authors(row.get("authors", "")) or [("", "")])[0][0]
+    if not is_hangul(item["title"]) and not is_hangul(first):
+        item["language"] = "en"
     year = (row.get("year") or "").strip()
     if year.isdigit():
         item["issued"] = {"date-parts": [[int(year)]]}
