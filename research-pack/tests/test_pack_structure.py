@@ -10,6 +10,7 @@ REQUIRED_PHRASES: dict[str, list[str]] = {
     "study-flow": ["study_state.py show", "STATE.md", "건너뛴 사유"],
     "study-simulate": ["sim_record.py write", "--backend local", "시뮬레이션"],
     "study-kr-search": ["kr_search.py kci", "--raw-out", "KCI_API_KEY"],
+    "study-cite-check": ["cite_check.py", "refs/raw", "말없이 빼지 않는다"],
 }
 
 
