@@ -10,9 +10,20 @@ class KjpeAssetsTest(unittest.TestCase):
     def test_manuscript_sections_follow_article_9_order(self):
         text = (KJPE / "manuscript.md").read_text(encoding="utf-8")
         heads = [h.strip() for h in re.findall(r"(?m)^# (.+)$", text)]
-        order = ["국문 초록", "영문 초록", "Key Words", "서론", "연구방법", "연구결과", "논의", "결론", "참고문헌"]
-        positions = [next(i for i, h in enumerate(heads) if name in h) for name in order]
+        order = ["서론", "연구방법", "연구결과", "논의", "결론 및 제언", "참고문헌"]
+        positions = [heads.index(name) for name in order]
         self.assertEqual(positions, sorted(positions))
+        # 요약·Abstract 제목은 편집양식상 9pt 라서 장 제목(#)이 아니라 전용 서식으로 둔다
+        body = re.sub(r"(?s)<!--.*?-->", "", text)
+        front = [body.index(s) for s in ('custom-style="Abstract Heading"', "\n요약\n", "\nAbstract\n", "# 서론")]
+        self.assertEqual(front, sorted(front))
+        self.assertIn("주요어:", text)
+        self.assertIn("Key words:", text)
+
+    def test_manuscript_title_block_is_single_column_then_body_two_columns(self):
+        text = (KJPE / "manuscript.md").read_text(encoding="utf-8")
+        # 제목·초록 뒤에 단 나누기(1단 구역 끝)가 있어야 본문만 2단이 된다
+        self.assertRegex(text, r"(?s)Key words:.*```\{=openxml\}.*<w:sectPr>.*```.*# 서론")
 
     def test_manuscript_has_no_author_fields(self):
         text = (KJPE / "manuscript.md").read_text(encoding="utf-8")

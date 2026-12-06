@@ -123,6 +123,49 @@ class BuildDocxTest(unittest.TestCase):
         for sid in ("Heading1", "Heading2"):
             self.assertRegex(style(sid), r"<w:b\s*/>")
 
+    @unittest.skipUnless(shutil.which("pandoc"), "pandoc 없음")
+    def test_kjpe_styles_follow_edit_form(self):
+        # 한국체육학회지 편집양식(2017-11-10): 장평 90, 자간 -10, 행간 150%, 본문 들여쓰기 10pt
+        _, styles = self.build_kjpe("본문 [@hong2]")
+        ids = {"Body Text": "BodyText", "Heading 1": "Heading1", "Heading 2": "Heading2",
+               "Table Caption": "TableCaption", "Image Caption": "ImageCaption",
+               "Abstract Text": "AbstractText", "Key Words": "KeyWords", "Abstract Heading": "AbstractHeading"}
+        def style(name):
+            sid = ids.get(name, name)
+            return re.search(rf'<w:style [^>]*w:styleId="{sid}"[^>]*>.*?</w:style>', styles, re.S).group(0)
+        def has(block, *parts):
+            for part in parts:
+                self.assertRegex(block, part)
+        has(style("Body Text"), r'w:sz w:val="20"', r'<w:w w:val="90"', r'<w:spacing w:val="-20"',
+            r'w:line="360"', r'w:firstLine="200"')
+        has(style("Title"), r'w:sz w:val="32"', r'w:line="312"')
+        has(style("Subtitle"), r'w:sz w:val="26"', r'<w:w w:val="95"')
+        has(style("Heading 1"), r'w:sz w:val="28"', r"<w:b\s*/>")
+        has(style("Heading 2"), r'w:sz w:val="20"', r"<w:b\s*/>", r'w:firstLine="200"')
+        has(style("Bibliography"), r'w:sz w:val="20"', r'w:hanging="600"', r'w:line="360"')
+        has(style("Abstract Text"), r'w:sz w:val="18"', r'w:line="360"')
+        has(style("Key Words"), r'w:sz w:val="18"', r'w:line="312"')
+        has(style("Abstract Heading"), r'w:sz w:val="18"', r"<w:b\s*/>")
+        has(style("Table Caption"), r'w:sz w:val="18"', r'w:eastAsia="휴먼고딕"', r'w:line="252"')
+        has(style("Image Caption"), r'w:sz w:val="18"', r'w:eastAsia="휴먼고딕"')
+        # 기반 서식(Title, Caption)의 굵게·기울임을 물려받지 않게 끈다
+        has(style("Subtitle"), r'<w:b w:val="0"')
+        has(style("Table Caption"), r'<w:i w:val="0"')
+        # 제목과 연결된 글자 서식도 같은 크기여야 한다(워드가 이쪽을 쓰는 경우가 있다)
+        has(style("Heading1Char"), r'w:sz w:val="28"', r"<w:b\s*/>")
+        has(style("TitleChar"), r'w:sz w:val="32"')
+        for name in ("Body Text", "Title", "Heading 1", "Bibliography", "Table Caption"):
+            self.assertEqual(style(name).count("<w:rPr"), 1, name)
+            self.assertEqual(style(name).count("<w:pPr"), 1, name)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "pandoc 없음")
+    def test_kjpe_page_is_190x260_with_20mm_margins_and_two_column_body(self):
+        xml, _ = self.build_kjpe("본문 [@hong2]")
+        last = xml[xml.rindex("<w:sectPr"):]
+        self.assertRegex(last, r'<w:pgSz w:w="10772" w:h="14740"')
+        self.assertRegex(last, r'w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="850" w:footer="0"')
+        self.assertRegex(last, r'<w:cols [^>]*w:num="2"')
+
     def test_unknown_journal_exits_2(self):
         r = run("study-write", "build_docx", self.md, "--out", self.tmp / "o.docx", "--journal", "nope")
         self.assertEqual(r.returncode, 2)
