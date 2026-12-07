@@ -23,6 +23,8 @@ from urllib.request import urlopen
 DEFAULT_BASE = "https://open.kci.go.kr/po/openapi/openApiSearch.kci"
 FIELDS = ("title", "keyword", "abstract", "author")
 MAX_LIMIT = 100
+# KCI는 displayCount가 10보다 작으면 10건을 준다(2026-12-07 실제 응답으로 확인).
+MIN_DISPLAY = 10
 TIMEOUT = 30
 # KCI 문서의 오류 메시지 표에 나오는 문구
 ERROR_PHRASES = (
@@ -68,7 +70,7 @@ def load_key(environ, config: Path) -> str | None:
 
 def build_url(base, key, query, field, limit, page, date_from, date_to) -> str:
     params = {"key": key, "apiCode": "articleSearch", field: query,
-              "displayCount": str(limit), "page": str(page)}
+              "displayCount": str(max(limit, MIN_DISPLAY)), "page": str(page)}
     if date_from:
         params["dateFrom"] = date_from
     if date_to:
@@ -91,6 +93,21 @@ def _by_lang(nodes, preferred=("original", "english", "foreign")) -> str:
             if n.get("lang") == lang and _text(n):
                 return _text(n)
     return next((_text(n) for n in nodes if _text(n)), "")
+
+
+def _doi(text: str) -> str:
+    # 실제 응답은 "http://dx.doi.org/10.…" 처럼 주소 형태로 준다
+    return re.sub(r"(?i)^https?://(dx\.)?doi\.org/", "", text.strip())
+
+
+def redact_key(raw: bytes, key: str) -> bytes:
+    """응답이 되돌려 주는 인증키(<inputData><key>)를 지운다. 원문 파일에 키가 남지 않게 한다."""
+    raw = re.sub(rb"<key>[^<]*</key>", b"<key>REDACTED</key>", raw)
+    if len(key) < 6:
+        # 짧은 문자열을 통째로 바꾸면 논문 본문까지 망가진다. 실제 키는 이보다 길다.
+        return raw
+    word = re.escape(key.encode("utf-8"))
+    return re.sub(rb"(?<![0-9A-Za-z])" + word + rb"(?![0-9A-Za-z])", b"REDACTED", raw)
 
 
 def _author_name(node) -> str:
@@ -121,7 +138,7 @@ def _record(rec) -> dict:
         "volume": _text(_child(journal, "volume")),
         "issue": _text(_child(journal, "issue")),
         "abstract": _by_lang(abstracts),
-        "doi": _text(_child(article, "doi")),
+        "doi": _doi(_text(_child(article, "doi"))),
         "url": url,
     }
 
@@ -204,7 +221,8 @@ def main(argv=None, environ=None):
         # 정상 응답만 원문으로 남긴다. 오류 응답이 근거 원문으로 쓰이면 안 된다.
         out = Path(args.raw_out)
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(raw)
+        out.write_bytes(redact_key(raw, key))
+    parsed["results"] = parsed["results"][: args.limit]
     result = {"source": "kci", "query": args.query, "field": args.field, **parsed}
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 실제 KCI articleSearch 응답의 모양만 본뜬 가상 자료. 실제 KCI 데이터는 재배포할 수 없어 넣지 않는다. -->
+<MetaData>
+  <inputData>
+    <key>SECRETKEY123</key>
+    <apiCode>articleSearch</apiCode>
+    <title><![CDATA[근력 운동]]></title>
+    <page>1</page>
+    <displayCount>10</displayCount>
+  </inputData>
+  <outputData>
+    <result>
+      <total>843</total>
+    </result>
+    <record>
+      <journalInfo>
+        <journal-name>가상체육학회지</journal-name>
+        <publisher-name>가상체육학회</publisher-name>
+        <pub-year>2024</pub-year>
+        <pub-mon>09</pub-mon>
+        <volume>42</volume>
+        <issue>3</issue>
+      </journalInfo>
+      <articleInfo article-id="ART100000001">
+        <article-categories>체육</article-categories>
+        <article-regularity>Y</article-regularity>
+        <title-group>
+          <article-title lang="original"><![CDATA[가상 논문 1: 근력 운동과 노인 체력]]></article-title>
+          <article-title lang="english"><![CDATA[Fictional paper 1]]></article-title>
+        </title-group>
+        <author-group>
+          <author english="Hong Gildong">홍길동(가상대학교)</author>
+        </author-group>
+        <abstract-group>
+          <abstract lang="original"><![CDATA[이 초록은 테스트용 가상 문장이다.]]></abstract>
+        </abstract-group>
+        <doi>http://dx.doi.org/10.0000/fake.2024.1</doi>
+        <url>https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART100000001</url>
+      </articleInfo>
+    </record>
+    <record>
+      <journalInfo>
+        <journal-name>가상체육학회지</journal-name>
+        <publisher-name>가상체육학회</publisher-name>
+        <pub-year>2024</pub-year>
+        <pub-mon>09</pub-mon>
+        <volume>42</volume>
+        <issue>3</issue>
+      </journalInfo>
+      <articleInfo article-id="ART100000002">
+        <article-categories>체육</article-categories>
+        <article-regularity>Y</article-regularity>
+        <title-group>
+          <article-title lang="original"><![CDATA[가상 논문 2: 근력 운동과 노인 체력]]></article-title>
+          <article-title lang="english"><![CDATA[Fictional paper 2]]></article-title>
+        </title-group>
+        <author-group>
+          <author english="Hong Gildong">홍길동(가상대학교)</author>
+        </author-group>
+        <abstract-group>
+          <abstract lang="original"><![CDATA[이 초록은 테스트용 가상 문장이다.]]></abstract>
+        </abstract-group>
+        <doi>https://doi.org/10.0000/fake.2024.2</doi>
+        <url>https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART100000002</url>
+      </articleInfo>
+    </record>
+    <record>
+      <journalInfo>
+        <journal-name>가상체육학회지</journal-name>
+        <publisher-name>가상체육학회</publisher-name>
+        <pub-year>2024</pub-year>
+        <pub-mon>09</pub-mon>
+        <volume>42</volume>
+        <issue>3</issue>
+      </journalInfo>
+      <articleInfo article-id="ART100000003">
+        <article-categories>체육</article-categories>
+        <article-regularity>Y</article-regularity>
+        <title-group>
+          <article-title lang="original"><![CDATA[가상 논문 3: 근력 운동과 노인 체력]]></article-title>
+          <article-title lang="english"><![CDATA[Fictional paper 3]]></article-title>
+        </title-group>
+        <author-group>
+          <author english="Hong Gildong">홍길동(가상대학교)</author>
+        </author-group>
+        <abstract-group>
+          <abstract lang="original"><![CDATA[이 초록은 테스트용 가상 문장이다.]]></abstract>
+        </abstract-group>
+        <doi>10.0000/fake.2024.3</doi>
+        <url>https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART100000003</url>
+      </articleInfo>
+    </record>
+  </outputData>
+</MetaData>

@@ -143,6 +143,46 @@ class KrSearchTest(unittest.TestCase):
         self.assertEqual(cm.exception.code, 4)
         self.assertFalse(out.exists())
 
+    # --- 실제 KCI 응답으로 확인한 것 (2026-12-07) ---
+    def fake_fetch(self, name):
+        raw = read(name).encode("utf-8")
+        original = m.urlopen
+        m.urlopen = lambda url, timeout=None: FakeResponse(raw)
+        self.addCleanup(setattr, m, "urlopen", original)
+        return raw
+
+    def run_main(self, *args, key="SECRETKEY123"):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            m.main(["kci", "근력 운동", *args], environ={"KCI_API_KEY": key})
+        return json.loads(buf.getvalue())
+
+    def test_raw_out_redacts_key_echoed_in_response(self):
+        # 실제 응답은 <inputData><key>에 인증키를 그대로 돌려준다
+        self.fake_fetch("kci_real_shape.xml")
+        out = self.tmp / "refs" / "raw" / "hong2024.xml"
+        self.run_main("--raw-out", str(out))
+        saved = out.read_text(encoding="utf-8")
+        self.assertNotIn("SECRETKEY123", saved)
+        self.assertIn("<key>REDACTED</key>", saved)
+        self.assertEqual(m.parse_kci(saved), m.parse_kci(read("kci_real_shape.xml")))
+
+    def test_parse_strips_doi_resolver_prefix(self):
+        r = m.parse_kci(read("kci_real_shape.xml"))["results"]
+        self.assertEqual([x["doi"] for x in r],
+                         ["10.0000/fake.2024.1", "10.0000/fake.2024.2", "10.0000/fake.2024.3"])
+
+    def test_build_url_asks_at_least_10_because_kci_minimum_is_10(self):
+        u = m.build_url(BASE, "K", "근력", "title", 5, 1, None, None)
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        self.assertEqual(q["displayCount"], ["10"])
+
+    def test_limit_below_10_returns_only_limit_results(self):
+        self.fake_fetch("kci_real_shape.xml")
+        d = self.run_main("--limit", "2")
+        self.assertEqual([x["id"] for x in d["results"]], ["ART100000001", "ART100000002"])
+        self.assertEqual(d["total"], 843)
+
 
 if __name__ == "__main__":
     unittest.main()
