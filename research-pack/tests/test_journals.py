@@ -30,6 +30,12 @@ class KjpeAssetsTest(unittest.TestCase):
         front = text.split("---")[1]
         self.assertNotRegex(front, r"(?m)^(author|affiliation|저자|소속)\s*:")
 
+    def test_manuscript_ai_notice_credits_kci_data(self):
+        # KCI OpenAPI 이용 준수 사항: 결과물에 'KCI 데이터 활용' 사실을 밝힌다
+        text = (KJPE / "manuscript.md").read_text(encoding="utf-8")
+        notice = text.split("# AI 사용 고지", 1)[1].split("# 참고문헌", 1)[0]
+        self.assertIn("KCI(한국학술지인용색인) 데이터를 활용", re.sub(r"(?s)<!--.*?-->", "", notice))
+
     def test_assets_present(self):
         for name in ("kjpe.csl", "reference.docx", "manuscript.md"):
             self.assertTrue((KJPE / name).is_file(), name)

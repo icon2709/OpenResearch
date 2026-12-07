@@ -99,6 +99,10 @@ python3 <skills>/study-cite-check/scripts/cite_check.py <study> paper.tex
 원고 끝(감사의 글 앞)에 AI 사용 고지 문단 초안을 넣는다. 무엇에 AI를 썼는지(문헌 검색, 초안 작성, 통계 코드 작성)와
 저자가 모든 내용을 검토하고 책임진다는 문장을 담는다. 학술지 규정에 따라 사용자가 고치거나 뺀다.
 
+KCI에서 찾은 문헌(`20-refs.csv`의 `source`가 `kci`인 줄)을 인용했으면 KCI OpenAPI 이용 조건에 따라
+'KCI(한국학술지인용색인) 데이터 활용' 사실을 반드시 밝힌다: "국내 문헌 검색에 KCI(한국학술지인용색인) 데이터를 활용하였다."
+학술지 규정 때문에 AI 사용 고지를 빼더라도 이 문장은 감사의 글이나 연구방법 절로 옮겨 남긴다.
+
 ## 완료 조건
 
 `provenance_check.py`와 `cite_check.py`가 둘 다 0으로 끝나야 원고를 완료로 표시한다.
