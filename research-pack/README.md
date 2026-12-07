@@ -5,6 +5,8 @@
 
 사용 방법: [GUIDE.md](GUIDE.md) (앱에서 연구를 시작해 논문까지 가는 순서)
 
+순서대로 할 일: [CHECKLIST.md](CHECKLIST.md) (설치부터 연구 종료까지 체크리스트)
+
 설계: `../docs/superpowers/specs/2026-12-07-research-pack-design.md`
 
 ## 폴더 구조
