@@ -26,6 +26,7 @@ fn wait_for(timeout: Duration, mut ready: impl FnMut() -> bool) -> bool {
 /// OR-334/OR-335: an idle `orx up` must not keep serving old code after the
 /// auto-updater swaps a newer orx in underneath it.
 #[test]
+#[ignore = "PreLab has no self-update (src/brand.rs SELF_UPDATE = false)"]
 fn idle_orx_up_relaunches_into_an_installed_update() {
     let root = std::env::temp_dir().join(format!("orx-up-restart-{}", uuid::Uuid::new_v4()));
     let _sandbox = Sandbox(root.clone());
@@ -76,7 +77,8 @@ fn idle_orx_up_relaunches_into_an_installed_update() {
     .unwrap();
     std::fs::set_permissions(&next, std::fs::Permissions::from_mode(0o755)).unwrap();
     std::fs::rename(&next, &orx).unwrap();
-    let config = root.join("config/openresearch");
+    // PreLab keeps its settings under `prelab` (src/brand.rs DIR_NAME).
+    let config = root.join("config/prelab");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(
         config.join("update-check-unknown.json"),

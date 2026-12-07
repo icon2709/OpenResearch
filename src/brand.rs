@@ -31,8 +31,24 @@ mod tests {
     }
 
     #[test]
+    fn nothing_is_reported_to_openresearch() {
+        // Usage events and `orx feedback` share this gate; a PreLab build is
+        // never an official alphaXiv release, so it stays closed.
+        assert!(crate::telemetry::effective_disabled_reason().is_some());
+    }
+
+    #[test]
+    fn agent_is_not_given_the_feedback_skill() {
+        use crate::local::agent_skills::{skills, SkillSet, RETIRED_SKILL_NAMES};
+        for set in [SkillSet::Local, SkillSet::Full] {
+            assert!(skills(set).iter().all(|s| s.name != "orx-feedback"));
+        }
+        assert!(RETIRED_SKILL_NAMES.contains(&"orx-feedback"));
+    }
+
+    #[test]
     fn self_update_is_off() {
-        assert!(!SELF_UPDATE);
+        const { assert!(!SELF_UPDATE) };
         assert!(!crate::updates::auto_update_eligible());
     }
 }

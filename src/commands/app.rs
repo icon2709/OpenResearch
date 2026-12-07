@@ -1039,7 +1039,7 @@ mod imp {
         };
         Menu::with_items(&[
             &Submenu::with_items(
-                "OpenResearch",
+                crate::brand::APP_NAME,
                 true,
                 &[
                     &PredefinedMenuItem::about(None, Some(about)),

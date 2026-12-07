@@ -41,7 +41,9 @@ pub struct AgentSkill {
     pub resources: &'static [AgentSkillResource],
 }
 
-pub const RETIRED_SKILL_NAMES: &[&str] = &["orx-lit", "orx-compute-k8s", "orx-evidence"];
+// PreLab: `orx-feedback` is retired so sessions never file feedback to OpenResearch.
+pub const RETIRED_SKILL_NAMES: &[&str] =
+    &["orx-lit", "orx-compute-k8s", "orx-evidence", "orx-feedback"];
 
 /// Which module set to serve. Both sets use the same canonical module bodies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -241,6 +243,7 @@ const S_INSTANCES: AgentSkill = AgentSkill {
     resources: &[],
 };
 
+#[allow(dead_code)]
 const S_FEEDBACK: AgentSkill = AgentSkill {
     name: "orx-feedback",
     description: "Report product feedback about OpenResearch itself with `orx feedback`. Use when the user expresses frustration with an OpenResearch feature or bug, says a feature would be nice to have, or you hit a meaningful limitation or bug in the orx CLI, the agent harness, or the app. Not for research results, the user's own code, or minor nits.",
@@ -265,7 +268,6 @@ pub fn skills(set: SkillSet) -> Vec<&'static AgentSkill> {
             &S_PAPER,
             &S_CUSTOMIZE,
             &S_LIT,
-            &S_FEEDBACK,
         ],
         SkillSet::Full => vec![
             &S_CREATE,
@@ -281,7 +283,6 @@ pub fn skills(set: SkillSet) -> Vec<&'static AgentSkill> {
             &S_PAPER,
             &S_CUSTOMIZE,
             &S_LIT,
-            &S_FEEDBACK,
         ],
     }
 }

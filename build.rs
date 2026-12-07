@@ -34,6 +34,86 @@ fn main() {
     }
 
     embed_windows_icon();
+    embed_research_pack();
+}
+
+/// PreLab: embed `research-pack/skills/*` and `research-pack/templates/*` as
+/// `SKILLS` / `TEMPLATES` for `src/local/research_pack.rs`. Every file is
+/// `include_bytes!`, so binary assets (the journal's Word template) survive.
+fn embed_research_pack() {
+    use std::fmt::Write as _;
+    use std::path::{Path, PathBuf};
+
+    fn skip(name: &str) -> bool {
+        name == "__pycache__" || name == ".DS_Store" || name.ends_with(".pyc")
+    }
+
+    fn collect(dir: &Path, prefix: &str, out: &mut Vec<(String, PathBuf)>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .unwrap_or_else(|e| panic!("read {}: {e}", dir.display()))
+            .map(|e| e.unwrap())
+            .collect();
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if skip(&name) {
+                continue;
+            }
+            let rel = if prefix.is_empty() {
+                name.clone()
+            } else {
+                format!("{prefix}/{name}")
+            };
+            let path = entry.path();
+            if path.is_dir() {
+                collect(&path, &rel, out);
+            } else {
+                out.push((rel, path));
+            }
+        }
+    }
+
+    fn bundles(root: &Path, const_name: &str, code: &mut String) {
+        let mut dirs: Vec<_> = std::fs::read_dir(root)
+            .unwrap_or_else(|e| panic!("read {}: {e}", root.display()))
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.is_dir())
+            .collect();
+        dirs.sort();
+        writeln!(code, "#[cfg_attr(not(test), allow(dead_code))]").unwrap();
+        writeln!(code, "pub(crate) const {const_name}: &[Bundle] = &[").unwrap();
+        for dir in dirs {
+            let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+            let mut files = Vec::new();
+            collect(&dir, "", &mut files);
+            writeln!(code, "    Bundle {{ name: {name:?}, files: &[").unwrap();
+            for (rel, path) in files {
+                let abs = path.canonicalize().unwrap();
+                writeln!(
+                    code,
+                    "        ({rel:?}, include_bytes!({:?})),",
+                    abs.display().to_string()
+                )
+                .unwrap();
+            }
+            writeln!(code, "    ] }},").unwrap();
+        }
+        writeln!(code, "];").unwrap();
+    }
+
+    let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    let pack = manifest.join("research-pack");
+    // A directory path makes cargo rescan everything under it.
+    println!("cargo:rerun-if-changed={}", pack.join("skills").display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        pack.join("templates").display()
+    );
+    let mut code = String::new();
+    bundles(&pack.join("skills"), "SKILLS", &mut code);
+    bundles(&pack.join("templates"), "TEMPLATES", &mut code);
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("research_pack_files.rs");
+    std::fs::write(out, code).unwrap();
 }
 
 /// Resource 1 is the icon Explorer shows for orx.exe and the app window loads.
