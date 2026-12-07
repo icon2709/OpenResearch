@@ -67,7 +67,8 @@ def fail(code: int, message: str):
 def norm(text: str) -> str:
     text = unicodedata.normalize("NFKC", str(text)).lower()
     text = text.replace("–", "-").replace("—", "-").replace("∼", "~")
-    return "".join(text.split())
+    # PDF text sometimes carries control characters where a minus sign was.
+    return "".join(ch for ch in text if not ch.isspace() and unicodedata.category(ch) != "Cc")
 
 
 def numbers(value) -> list[str]:

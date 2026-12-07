@@ -71,6 +71,9 @@ class DetailsCheckTest(unittest.TestCase):
         d["results"][0]["after"] = "23.0±1.9"
         self.assertIn("VALUE_NOT_IN_QUOTE results[0].after", ld.check(d, self.pages)[0])
 
+    def test_invisible_control_characters_in_the_pdf_text_are_ignored(self):
+        self.assertEqual(ld.norm("both by \x192.3%"), ld.norm("both by 2.3%"))
+
     def test_a_change_value_must_also_appear_in_its_quote(self):
         d = good_details()
         d["results"][0]["change"] = "0.8"
