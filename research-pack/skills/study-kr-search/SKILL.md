@@ -1,6 +1,6 @@
 ---
 name: study-kr-search
-description: "국내 학술지 논문 검색(KCI). 한국어 문헌, 국내 선행연구, KCI 등재지 논문을 찾을 때 쓴다. 해외 문헌은 orx-lit-review를 쓴다."
+description: "우리 논문 서재와 국내 학술지(KCI) 검색. 선행연구를 찾을 때 연구실이 가진 논문 PDF(논문 서재, 송정은 박사 논문 포함)를 먼저 찾고, 그다음 한국어 문헌·KCI 등재지 논문을 찾는다. 해외 문헌은 orx-lit-review를 쓴다."
 ---
 
 # 국내 문헌 검색 (KCI)
@@ -8,7 +8,28 @@ description: "국내 학술지 논문 검색(KCI). 한국어 문헌, 국내 선�
 먼저 `study-flow`를 읽어 `<study>`와 `<skills>` 경로를 정한다. 해외 문헌은 `orx-lit-review`의
 `orx discover`를 쓰고, 국내 학술지 논문은 이 스킬을 쓴다. 웹 화면을 긁어 오지 않는다.
 
-## 검색
+## 먼저: 우리 논문 서재
+
+연구실이 이미 가진 논문 PDF는 PreLab 앱의 "논문 서재"에 모여 있다(송정은 박사 논문 모음 포함).
+KCI나 해외 검색보다 먼저 여기서 찾는다. 이 컴퓨터 안에서만 찾고 네트워크를 쓰지 않는다.
+
+```sh
+python3 <skills>/study-kr-search/scripts/library_search.py "근력|muscle strength|strength" "중년|middle-aged"
+python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body electromyostimulation" --collection "송정은 논문"
+```
+
+- 인자 하나가 한 묶음이다. 묶음 안은 `|`로 나눈 말 중 하나만 나와도 되고, 모든 묶음이 나와야 한다.
+  한국어와 영어 표현을 함께 넣는다(국문·영문 논문이 섞여 있다).
+- 출력은 JSON이다: `results`(각 항목: `id`, `title`, `year`, `doi`, `collections`, `pdf`, `snippets`(쪽 번호와 본문 구절)).
+  설명서·브로셔는 빠진다(`--include-materials`로 포함).
+- 종료 코드 3은 서재가 아직 없다는 뜻이다. 앱의 "논문 서재"에서 논문 폴더를 가져오도록 사용자에게 안내한다.
+- 서재 논문을 인용하려면 본문을 연구 폴더로 옮겨 인용 검증에 쓴다:
+  `library_search.py --export-text <id> --out <study>/pdfs/<ref_id>.txt`.
+  서지 정보(저자·학술지·권호·쪽)는 PDF 첫 쪽에서 그대로 옮겨 `20-refs.csv`에 적고 `source`는 `library`,
+  `source_id`는 결과의 `id`로 둔다. PDF에서 확인되지 않는 서지 정보는 지어내지 않고 사용자에게 묻는다.
+- 본문 글자를 읽지 못한 논문(스캔본)은 구절 검색이 안 된다. 제목으로만 나오며, 인용하려면 사용자에게 확인을 받는다.
+
+## KCI 검색
 
 ```sh
 python3 <skills>/study-kr-search/scripts/kr_search.py kci "근력 운동" --limit 20

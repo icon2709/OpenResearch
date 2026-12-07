@@ -2285,3 +2285,66 @@ export const discoverLocalModels = (request: { baseUrl: string; apiKey: string }
 export const connectLocalModel = (request: { name: string; baseUrl: string; apiKey: string; model: string; contextWindow: number }) => post<{ model: string }>("/api/local-models", request);
 export const checkLocalModel = (id: string) => post<{ models: string[] }>(`/api/local-models/${encodeURIComponent(id)}/check`, {});
 export const removeLocalModel = (id: string) => writeResponse(`/api/local-models/${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r));
+
+// --- 논문 서재 (local paper library) -----------------------------------------
+
+export interface LibraryPaper {
+  id: string;
+  fileName: string;
+  collections: string[];
+  size: number;
+  addedMs: number;
+  indexed: boolean;
+  meta: {
+    title: string | null;
+    year: number | null;
+    doi: string | null;
+    lang: string | null;
+    categories: Partial<Record<string, string[]>>;
+    material: boolean;
+    pages: number;
+    rules: number;
+  };
+}
+
+export interface LibraryHit {
+  id: string;
+  score: number;
+  inTitle: boolean;
+  matched: string[];
+  snippets: { page: number; text: string }[];
+}
+
+export interface LibraryImportReport {
+  added: number;
+  already: number;
+  skipped: string[];
+  failed: string[];
+}
+
+export const listLibrary = (signal?: AbortSignal) =>
+  get<{ root: string; papers: LibraryPaper[] }>("/api/library", signal);
+
+export const importLibraryFolder = (path: string) =>
+  post<LibraryImportReport>("/api/library/import", { path });
+
+export const searchLibrary = (groups: string[][], signal?: AbortSignal) =>
+  fetch("/api/library/search", {
+    method: "POST",
+    signal,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ groups }),
+  }).then((r) => json<{ hits: LibraryHit[] }>(r)).then((r) => r.hits);
+
+export const indexLibraryPaper = (
+  id: string,
+  pages: string[],
+  meta: Omit<LibraryPaper["meta"], "pages">,
+) =>
+  fetch(`/api/library/papers/${encodeURIComponent(id)}/index`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pages, meta }),
+  }).then((r) => json<{ paper: LibraryPaper }>(r)).then((r) => r.paper);
+
+export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;

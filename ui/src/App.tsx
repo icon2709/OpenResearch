@@ -123,6 +123,7 @@ import { ExperimentsTable } from "./components/ExperimentsTable";
 import { archiveActionsByExperiment } from "./components/ArchiveMenu";
 import { Md } from "./components/Md";
 import { SettingsView, type SettingsTab } from "./components/SettingsPage";
+import { LibraryView } from "./components/LibraryView";
 import { DemoWelcomeModal } from "./components/Tour";
 import { TreeView } from "./components/TreeView";
 import { onChatEvent, useOrxEvents } from "./events";
@@ -1784,6 +1785,8 @@ export default function App({ runtime, projectId, pane }: { runtime: RuntimeInfo
           >
             {mainView === "skills" ? (
               <SkillsTab />
+            ) : mainView === "library" ? (
+              <LibraryView remote={runtime.kind === "ssh"} />
             ) : mainView !== "chat" ? (
               <SettingsView
                 remote={runtime.kind === "ssh"}

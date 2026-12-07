@@ -510,6 +510,11 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/onboarding/complete", post(complete_onboarding))
         .route("/api/project-path/status", get(project_path_status))
         .route("/api/project-path/pick", post(pick_project_folder))
+        .route("/api/library", get(library_list))
+        .route("/api/library/import", post(library_import))
+        .route("/api/library/search", post(library_search))
+        .route("/api/library/papers/{id}/file", get(library_paper_file))
+        .route("/api/library/papers/{id}/index", post(library_index))
         .route("/api/git/install", post(install_git))
         .route("/api/projects", get(list_projects).post(create_project))
         .route(
@@ -853,6 +858,7 @@ fn remote_route_forbidden(path: &str) -> bool {
     matches!(
         path,
         "/api/project-path/pick"
+            | "/api/library/import"
             | "/api/git/install"
             | "/api/update"
             | "/api/update/apply"
@@ -1425,6 +1431,99 @@ async fn pick_project_folder() -> ApiResult {
     Ok(Json(json!({
         "path": path.map(|path| path.to_string_lossy().into_owned()),
     })))
+}
+
+// --- 논문 서재 (local paper library) ----------------------------------------
+
+fn paper_library() -> local::library::Library {
+    local::library::Library::open(local::library::library_dir())
+}
+
+async fn library_list() -> ApiResult {
+    blocking_api(|| {
+        let library = paper_library();
+        let papers = library.list().map_err(ApiError::from)?;
+        Ok(Json(json!({
+            "root": library.root().to_string_lossy(),
+            "papers": papers,
+        })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibraryImportBody {
+    path: String,
+}
+
+async fn library_import(Json(body): Json<LibraryImportBody>) -> ApiResult {
+    blocking_api(move || {
+        let report = paper_library()
+            .import(std::path::Path::new(body.path.trim()))
+            .map_err(bad_request)?;
+        Ok(Json(json!(report)))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibraryIndexBody {
+    pages: Vec<String>,
+    #[serde(default)]
+    meta: local::library::PaperMeta,
+}
+
+async fn library_index(Path(id): Path<String>, Json(body): Json<LibraryIndexBody>) -> ApiResult {
+    blocking_api(move || {
+        let paper = paper_library()
+            .set_index(&id, body.pages, body.meta)
+            .map_err(|_| not_found("paper"))?;
+        Ok(Json(json!({ "paper": paper })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibrarySearchBody {
+    groups: Vec<Vec<String>>,
+    #[serde(default)]
+    limit: Option<usize>,
+}
+
+async fn library_search(Json(body): Json<LibrarySearchBody>) -> ApiResult {
+    blocking_api(move || {
+        let hits = paper_library()
+            .search(&body.groups, body.limit.unwrap_or(200).min(1000))
+            .map_err(ApiError::from)?;
+        Ok(Json(json!({ "hits": hits })))
+    })
+    .await
+}
+
+async fn library_paper_file(
+    Path(id): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+) -> std::result::Result<Response, ApiError> {
+    let (type_path, file) = tokio::task::spawn_blocking(move || {
+        let path = paper_library()
+            .paper_path(&id)
+            .map_err(|_| not_found("paper"))?;
+        let file = std::fs::File::open(&path).map_err(|_| not_found("paper"))?;
+        Ok::<_, ApiError>((path.to_string_lossy().into_owned(), file))
+    })
+    .await
+    .map_err(|e| ApiError::from(anyhow!("file task failed: {e}")))??;
+    crate::commands::file_serve::disk_response(
+        &type_path,
+        file,
+        local::files::presentation_for_path(&type_path),
+        &method,
+        &headers,
+        "private, max-age=3600",
+    )
+    .await
+    .map_err(ApiError::from)
 }
 
 // --- papers (new-project "from a paper" flow; proxies alphaXiv) ------------

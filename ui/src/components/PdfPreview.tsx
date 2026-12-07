@@ -1,8 +1,4 @@
-// The legacy build polyfills the newest JS the modern one requires, so 2024-era
-// Safari, WebKitGTK, and Chromium work; older engines fall back to the download link.
 import "pdfjs-dist/legacy/web/pdf_viewer.css";
-import { getDocument, PDFWorker, version } from "pdfjs-dist/legacy/build/pdf.mjs";
-import PdfWorker from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker";
 import {
   EventBus,
   LinkTarget,
@@ -15,37 +11,9 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "rea
 import { createPortal } from "react-dom";
 import { fmtNumber } from "../i18n";
 import { m } from "../paraglide/messages.js";
+import { openPdf } from "../pdfjsSetup";
 import { MediaDownloadButton, MediaToolbarSlot } from "./mediaToolbar";
 import { IconButton, Input } from "./ui";
-
-// WebKit's streams aren't async-iterable, and PDF.js iterates one to extract page
-// text; without this, find silently matches nothing in WKWebView and WebKitGTK.
-if (!(Symbol.asyncIterator in ReadableStream.prototype)) {
-  Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, {
-    configurable: true,
-    writable: true,
-    value: async function* (this: ReadableStream) {
-      const reader = this.getReader();
-      try {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) return;
-          yield value;
-        }
-      } finally {
-        reader.releaseLock();
-      }
-    },
-  });
-}
-
-// Passed to every load, so destroying one document's task leaves the worker to
-// the next; a task that made its own would tear it down with it.
-const worker = PDFWorker.create({ port: new PdfWorker() });
-
-// Versioned because the server caches these unhashed files as immutable; see
-// the pdfjs plugin in vite.config.ts.
-const ASSETS = `/pdfjs/${version}/`;
 
 type FindMatches = { current: number; total: number };
 
@@ -55,11 +23,17 @@ export default function PdfPreview({
   name,
   download,
   onError,
+  initialPage,
+  initialQuery,
 }: {
   url: string;
   name: string;
   download: boolean;
   onError: () => void;
+  /** Page to open at (1-based); read once, when the document loads. */
+  initialPage?: number;
+  /** Words to find and highlight once the document loads. */
+  initialQuery?: string;
 }) {
   const paneRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -68,6 +42,7 @@ export default function PdfPreview({
   const eventBusRef = useRef<EventBus | null>(null);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const initialRef = useRef({ page: initialPage, query: initialQuery });
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   const [query, setQuery] = useState("");
@@ -104,6 +79,13 @@ export default function PdfPreview({
     linkService.setViewer(viewer);
     eventBus.on("pagesinit", () => {
       viewer.currentScaleValue = "page-width";
+      const { page: startPage, query: startQuery } = initialRef.current;
+      if (startPage && startPage > 1) viewer.currentPageNumber = startPage;
+      if (startQuery) {
+        setQuery(startQuery);
+        // Find starts from the current page, so the first hit is on startPage.
+        find(startQuery, false);
+      }
     });
     eventBus.on("pagechanging", ({ pageNumber }: { pageNumber: number }) => setPage(pageNumber));
     const onMatches = ({ matchesCount }: { matchesCount: FindMatches }) => setMatches(matchesCount);
@@ -119,14 +101,7 @@ export default function PdfPreview({
     });
     resize.observe(pane);
 
-    const task = getDocument({
-      url,
-      worker,
-      cMapUrl: `${ASSETS}cmaps/`,
-      standardFontDataUrl: `${ASSETS}standard_fonts/`,
-      wasmUrl: `${ASSETS}wasm/`,
-      iccUrl: `${ASSETS}iccs/`,
-    });
+    const task = openPdf(url);
     let cancelled = false;
     task.promise.then(
       (pdf) => {

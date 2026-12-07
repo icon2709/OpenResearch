@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  classify,
+  buildMeta,
+  detectDoi,
+  highlightParts,
+  RULES_VERSION,
+  tidyPageText,
+  expandQuery,
+  isMaterial,
+  languageOf,
+  parseFileName,
+} from "../src/library.ts";
+
+test("file names give the year and a readable title", () => {
+  assert.deepEqual(
+    parseFileName("2010_effects of whole body electromyostimulation on resting metabolic rate.pdf"),
+    { year: 2010, title: "effects of whole body electromyostimulation on resting metabolic rate" },
+  );
+  assert.deepEqual(
+    parseFileName("2018_WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향 송정은 박사.pdf"),
+    { year: 2018, title: "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향" },
+  );
+  assert.deepEqual(
+    parseFileName("저주파_전기자극이_근력_및_근육두께_변화에_미치는_영향.pdf"),
+    { year: null, title: "저주파 전기자극이 근력 및 근육두께 변화에 미치는 영향" },
+  );
+});
+
+test("manuals and brochures are materials, not papers", () => {
+  assert.equal(isMaterial("[미하바디텍 사용설명서].pdf"), true);
+  assert.equal(isMaterial("fit by EMS who profits most 바디텍브로셔.pdf"), true);
+  assert.equal(isMaterial("ELEXTER_EMS_매뉴얼_v7.pdf"), true);
+  assert.equal(isMaterial("2013_Whole-body electromyostimulation as a means to impact muscle mass.pdf"), false);
+});
+
+test("DOI comes from the text without trailing punctuation", () => {
+  assert.equal(detectDoi("Journal ... https://doi.org/10.3389/fphys.2018.01719. Received"), "10.3389/fphys.2018.01719");
+  assert.equal(detectDoi("DOI: 10.1007/s00198-013-2299-z, published"), "10.1007/s00198-013-2299-z");
+  assert.equal(detectDoi("no identifier here"), null);
+});
+
+test("language is Korean when Hangul makes up much of the letters", () => {
+  assert.equal(languageOf("전신 전기근육자극 트레이닝이 중년 여성의 근력에 미치는 영향 WB-EMS"), "ko");
+  assert.equal(languageOf("Whole-body electromyostimulation in older women 전신"), "en");
+});
+
+test("categories come from words that recur in the title and opening pages", () => {
+  const text =
+    "Whole-body electromyostimulation (WB-EMS) in postmenopausal women with sarcopenic obesity. " +
+    "WB-EMS improved muscle strength and lean body mass; strength rose 8%, body fat fell. Sarcopenia ...";
+  const c = classify("WB-EMS to fight sarcopenic obesity", text);
+  assert.ok(c.ems_tech.includes("wb_ems"));
+  assert.ok(c.subject.includes("sarcopenia"));
+  assert.ok(c.subject.includes("obesity"));
+  assert.ok(c.subject.includes("menopause"));
+  assert.ok(c.outcome.includes("strength"));
+  assert.ok(c.outcome.includes("body_composition"));
+  assert.ok(!c.subject.includes("athlete"));
+});
+
+test("short English terms match whole words only", () => {
+  // "back" contains "ck" and "pain" is not "spain"
+  const c = classify("Low back stiffness in Spain", "back back Spain Spain");
+  assert.ok(!c.outcome.includes("recovery"));
+  assert.ok(!c.outcome.includes("pain"));
+});
+
+test("Korean papers are classified from Korean words", () => {
+  const c = classify(
+    "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향",
+    "전신 전기근육자극 트레이닝 빈도에 따른 중년여성의 체지방, 골격근량, 근력 변화. 근력은 증가하였다. 체지방은 감소하였다.",
+  );
+  assert.ok(c.ems_tech.includes("wb_ems"));
+  assert.ok(c.outcome.includes("strength"));
+  assert.ok(c.outcome.includes("body_composition"));
+});
+
+test("a search word expands to its Korean and English synonyms", () => {
+  const groups = expandQuery("근력 노인");
+  assert.equal(groups.length, 2);
+  assert.ok(groups[0].includes("근력"));
+  assert.ok(groups[0].includes("muscle strength"));
+  assert.ok(groups[1].includes("elderly"));
+  assert.ok(groups[1].includes("older adults"));
+});
+
+test("a category name expands to its members, but a member stays itself", () => {
+  const athletes = expandQuery("선수")[0];
+  assert.ok(athletes.includes("soccer"));
+  assert.ok(athletes.includes("taekwondo"));
+  assert.deepEqual(expandQuery("taekwondo"), [["taekwondo"]]);
+});
+
+test("unknown words and quoted phrases are searched as typed", () => {
+  assert.deepEqual(expandQuery("taekwondo"), [["taekwondo"]]);
+  assert.deepEqual(expandQuery('"muscle fiber type" 초음파'), [["muscle fiber type"], ["초음파"]]);
+  assert.deepEqual(expandQuery("   "), []);
+});
+
+test("paper details come from the file name, then the opening pages", () => {
+  const meta = buildMeta("2018_WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향 송정은 박사.pdf", [
+    "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향   전신 전기근육자극 트레이닝 빈도에 따른 중년여성의 근력 변화. 근력은 증가하였다. DOI: 10.1234/kjss.2018.01",
+    "체지방은 감소하였다. 체지방",
+  ]);
+  assert.equal(meta.year, 2018);
+  assert.equal(meta.title, "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향");
+  assert.equal(meta.doi, "10.1234/kjss.2018.01");
+  assert.equal(meta.lang, "ko");
+  assert.equal(meta.material, false);
+  assert.equal(meta.rules, RULES_VERSION);
+  assert.ok(meta.categories.ems_tech.includes("wb_ems"));
+  assert.ok(meta.categories.outcome.includes("strength"));
+  const manual = buildMeta("ELEXTER_EMS_매뉴얼_v7.pdf", ["manual"]);
+  assert.equal(manual.material, true);
+  assert.equal(manual.year, null);
+});
+
+test("page text is tidied before it is stored", () => {
+  assert.equal(tidyPageText("  근력은\n\n증가   하였다   strength "), "근력은 증가 하였다 strength");
+});
+
+test("snippet text is split so the search words can be highlighted", () => {
+  assert.deepEqual(highlightParts("Muscle strength rose; 근력 증가", ["muscle strength", "근력"]), [
+    { text: "Muscle strength", hit: true },
+    { text: " rose; ", hit: false },
+    { text: "근력", hit: true },
+    { text: " 증가", hit: false },
+  ]);
+  assert.deepEqual(highlightParts("Spain pain", ["pain"]), [
+    { text: "Spain ", hit: false },
+    { text: "pain", hit: true },
+  ]);
+  assert.deepEqual(highlightParts("nothing", []), [{ text: "nothing", hit: false }]);
+});
+
+test("Korean file names in decomposed form (as macOS may store them) read normally", () => {
+  const nfd = "2018_빈도 송정은 박사.pdf".normalize("NFD");
+  const meta = buildMeta(nfd, [""]);
+  assert.equal(meta.title, "빈도");
+  assert.equal(buildMeta("[미하바디텍 사용설명서].pdf".normalize("NFD"), [""]).material, true);
+  assert.equal(tidyPageText("근력".normalize("NFD")), "근력");
+});

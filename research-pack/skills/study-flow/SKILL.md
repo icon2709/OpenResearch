@@ -33,7 +33,7 @@ python3 <skills>/study-flow/scripts/study_state.py show <study>
 |---|---|---|---|
 | 0. 접수 | 연구 질문, 가설, 대상, 변수, 제약을 정리한다 | 이 스킬 | `study/00-brief.md` |
 | 1. 사전 시뮬레이션 | 가정을 세우고 G*Power 방식 계산과 시뮬레이션을 돌린다 | `study-simulate` | 실험 노드(기준), `study/sim/` |
-| 2. 문헌 조사 | 해외는 `orx-lit-review`, 국내는 `study-kr-search` | 두 스킬 + `study-cite-check` | `study/20-refs.csv`, `study/20-evidence.csv`, `study/refs/raw/` |
+| 2. 문헌 조사 | 먼저 우리 논문 서재(`library_search.py`), 그다음 해외는 `orx-lit-review`, 국내는 `study-kr-search` | 두 스킬 + `study-cite-check` | `study/20-refs.csv`, `study/20-evidence.csv`, `study/refs/raw/` |
 | 3. 재시뮬레이션 | 문헌 값으로 가정을 바꿔 G*Power 방식 계산과 시뮬레이션을 다시 돌린다 | `study-simulate` | 실험 노드(자식), `study/sim/` |
 | 4. 연구계획 | 설계와 계획을 문서로 만든다 | `study-plan` | `study/40-plan.md`, 워드·PDF 파일 |
 | 5. 진행 점검 | 중간 데이터와 메모를 계획과 대조한다 | `study-checkin` | `study/50-log.md`, `study/data/` |
