@@ -1,6 +1,6 @@
 # research-pack — 연구 동행 묶음
 
-오픈리서치에 얹는 스킬 묶음입니다. 연구 주제를 전달하면 사전 시뮬레이션, 문헌 조사,
+PreLab 앱에 들어 있는 스킬 묶음입니다. 연구 주제를 전달하면 사전 시뮬레이션, 문헌 조사,
 재시뮬레이션, 연구계획서, 진행 점검, 논문 작성, 리뷰 논문 작성까지 한 흐름으로 이어집니다.
 
 사용 방법: [GUIDE.md](GUIDE.md) (앱에서 연구를 시작해 논문까지 가는 순서)
@@ -14,7 +14,7 @@
 ```
 skills/      study-* 스킬. 각 폴더는 SKILL.md(AI가 따르는 규칙)와 scripts/(검사 스크립트)
 templates/   LaTeX 틀 (국문, 영문)
-install.sh   스킬과 틀을 오픈리서치에 넣는다
+install.sh   (공식 OpenResearch 앱용) 스킬과 틀을 명령으로 넣는다
 tests/       스크립트 단위 테스트
 ```
 
@@ -31,13 +31,17 @@ tests/       스크립트 단위 테스트
 
 ## 설치
 
-이 맥북에서는 공식 앱의 실행 파일을 명령어로 씁니다.
+PreLab 앱에는 study 스킬 8개와 논문 틀 2개가 들어 있습니다. 따로 설치하지 않습니다.
+앱을 빌드할 때 이 폴더의 `skills/`와 `templates/`가 앱 안에 들어가고, 대화를 시작할 때마다
+대화 작업 폴더에 새로 써집니다.
+
+스킬을 고친 뒤에는 앱을 다시 빌드합니다(저장소 최상위에서).
 
 ```bash
-ORX_BIN=/Users/user/Documents/Codex/2026-10-13/task/openresearch-setup/OpenResearch.command ./install.sh
+./scripts/build-macos-app.sh
 ```
 
-실행할 명령만 보려면 `--dry-run`을 붙입니다.
+결과: `dist/PreLab.app`. `install.sh`는 공식 OpenResearch 앱에 넣을 때만 씁니다.
 
 ## 테스트
 
@@ -49,4 +53,4 @@ pandoc이나 tectonic이 없으면 해당 테스트는 SKIP으로 나옵니다.
 
 ## 되돌리기
 
-앱의 Customize 화면에서 `study-`로 시작하는 스킬과 `study-` 틀을 삭제합니다.
+스킬을 빼려면 `skills/`에서 해당 폴더를 지우고 앱을 다시 빌드합니다.

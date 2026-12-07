@@ -12,21 +12,17 @@
 - [x] **[나]** 도구 설치: pandoc(워드), tectonic(PDF), uv
 - [x] **[나]** KCI 인증키 저장 (`~/.config/research-pack/keys.json`, 본인만 읽기)
   - 키는 신청한 인터넷(IP)에서만 됩니다. 다른 와이파이에서는 국내 검색이 거절될 수 있습니다.
-- [x] **[AI]** study 스킬 8개와 논문 틀 2개를 앱에 설치 (`install.sh`)
-  - 스킬을 고친 뒤에는 다시 설치해야 앱에 반영됩니다.
+- [x] **[AI]** PreLab 앱 만들기: study 스킬 8개와 논문 틀 2개가 앱 안에 들어 있음 (`dist/PreLab.app`)
+  - 스킬을 고친 뒤에는 앱을 다시 빌드해야 반영됩니다(README의 빌드 명령).
+  - PreLab은 공식 OpenResearch 앱과 폴더를 나눠 씁니다(`~/.config/prelab`, `~/.local/share/prelab`).
 - [x] **[AI]** 앱 실행 환경(맥 기본 Python 3.9, 좁은 PATH)에서 모든 스크립트가 도는지 확인
-- [ ] **[나]** 앱은 반드시 `OpenResearch.command`로 엽니다.
-  - `Applications/OpenResearch.app`을 직접 열면 기본 데이터 폴더(`~/.local/share/openresearch`)를 쓰게 되어
-    여기 설치한 study 스킬과 프로젝트가 보이지 않습니다.
-- [ ] **[나]** 앱 안의 AI 로그인 — **비용이 생길 수 있는 단계**
-  - 앱의 에이전트 목록에서 Claude Code가 "로그인 필요"로 나옵니다(설치는 되어 있음).
-  - 앱 안내대로 로그인합니다(명령으로는 `claude auth login`). 로그인 후 앱에서 다시 확인을 눌러 "준비됨"이 되는지 봅니다.
+- [ ] **[나]** `dist/PreLab.app`을 엽니다. 응용 프로그램 폴더로 옮겨 두어도 됩니다.
+- [x] **[나]** 앱 안의 AI: 처음 화면의 "코딩 에이전트 선택"에서 Claude Code가 이미 로그인된 상태로 나옵니다(구독).
   - 사용량은 로그인한 Claude 계정에서 나갑니다.
-- [ ] **[나]** 앱 Customize 화면에서 확인
-  - 스킬: study-flow, study-simulate, study-kr-search, study-cite-check, study-plan, study-checkin, study-write, study-review
-  - 틀: study-kr-article, study-en-article
-- [ ] **[나→AI]** 시험 프로젝트 하나를 만들어 "어디까지 했지?"라고 물어보기
+- [ ] **[나]** 처음 화면 두 단계를 마칩니다(Claude Code 선택 → 계속).
+- [ ] **[나→AI]** 시험 프로젝트 하나를 만들어 "어디까지 했지?"라고 물어보기 — **AI 사용량이 생기는 첫 단계**
   - 기대하는 답: "STATE.md가 없어 새 연구입니다. 연구 제목을 알려 주세요." 이렇게 나오면 스킬이 제대로 읽힌 것입니다.
+  - study 스킬은 Customize 화면에 나오지 않습니다(앱에 들어 있는 기본 스킬이라서). 대화에서 확인합니다.
   - 확인 후 시험 프로젝트는 지워도 됩니다.
 
 ## 2부. 연구 하나를 시작할 때 (매번)
@@ -100,6 +96,6 @@
 
 - 0~4단계 끝, **5단계 진행 점검** 중
 - 다음 할 일: IRB 신청 전에 제외 기준·안전 절차와 측정 도구 정하기 → 공용 IRB 신청 → 승인 후 사전 측정 데이터
-- 이 예시는 앱 프로젝트 밖(`examples/ems-study`)에서 만들었습니다. 앱에서 이어 가려면 1부의 남은 칸을 마친 뒤
-  앱에 이 연구용 프로젝트를 만들고, `study/`와 `code/` 폴더를 그 프로젝트의 산출물 폴더로 옮깁니다.
+- 이 예시는 앱 프로젝트 밖(`examples/ems-study`)에서 만들었습니다. PreLab에서 이어 가려면 1부의 남은 칸을 마친 뒤
+  PreLab에 이 연구용 프로젝트를 만들고, `study/`와 `code/` 폴더를 그 프로젝트의 산출물 폴더로 옮깁니다.
   옮기는 일은 그때 AI에게 "예시 연구를 이 프로젝트로 옮겨 줘"라고 하면 됩니다.
