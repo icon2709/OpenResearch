@@ -42,7 +42,7 @@ import { clearProjectWorkspaceCache } from "./useProjectWorkspace";
 
 const REMOTE_FAVICON =
   "data:image/svg+xml," +
-  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="8" fill="#3b82f6"/><path d="M15.375 16.782v63.843a4 4 0 0 0 4 4h63.843c3.564 0 5.348-4.309 2.829-6.828L22.203 13.953c-2.52-2.52-6.828-.735-6.828 2.829" fill="#fff"/></svg>');
+  encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="8" fill="#3b82f6"/><circle cx="23" cy="77" r="6.5" fill="#fff" opacity=".45"/><circle cx="38" cy="63" r="7.5" fill="#fff" opacity=".65"/><circle cx="53" cy="50" r="8.5" fill="#fff" opacity=".85"/><circle cx="72" cy="31" r="15" fill="#fff"/></svg>');
 
 const RuntimeContext = createContext<RuntimeInfo | null>(null);
 
@@ -440,7 +440,7 @@ export function RuntimeRoot() {
     const remote = runtime?.kind === "ssh";
     setFavicon(remote);
     if (remote && (!everConnected.current || (runtime.session.status === "disconnected" && !runtime.session.error))) {
-      document.title = "OpenResearch";
+      document.title = "PreLab";
     }
   }, [runtime]);
 

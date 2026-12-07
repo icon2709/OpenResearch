@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 재구성한 예시: 오류 메시지 문구는 KCI 문서의 오류 표에서 가져왔고, 감싸는 요소 이름은 추정이다. -->
+<MetaData>
+  <error>
+    <message>검색 조건이 없습니다</message>
+  </error>
+</MetaData>

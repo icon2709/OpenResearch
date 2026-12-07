@@ -63,7 +63,7 @@ pub(crate) fn legacy_cache_root() -> PathBuf {
             dirs::home_dir()
                 .unwrap_or_else(|| PathBuf::from("."))
                 .join(".cache")
-                .join("openresearch")
+                .join(crate::brand::DIR_NAME)
         })
 }
 
@@ -775,7 +775,7 @@ fn create_initial_commit(
                 "--no-gpg-sign",
                 "--allow-empty",
                 "-m",
-                "Initialize OpenResearch project",
+                "Initialize PreLab project",
             ],
         )?;
         Ok(())

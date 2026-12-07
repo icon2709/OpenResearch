@@ -12,7 +12,6 @@ import { Onboarding } from "./components/Onboarding";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { WorkspaceConnection } from "./components/WorkspaceConnection";
 import { UpdateBanner, useUpdateStatus } from "./components/UpdateBanner";
-import { DesktopAppBanner } from "./components/DesktopAppBanner";
 import { Button, Spinner } from "./components/ui";
 
 export function RoutePending() {
@@ -75,14 +74,13 @@ export function ProjectsPage() {
   const retry = () => { void projectsQuery.refetch(); void stateQuery.refetch(); };
   const { status } = useUpdateStatus(runtime.kind === "local");
   useEffect(() => {
-    document.title = "OpenResearch";
+    document.title = "PreLab";
   }, []);
   const openProject = (projectId: string) => void navigate({ to: "/projects/$projectId", params: { projectId } });
 
   return (
     <div className="app flex flex-col h-full">
       {runtime.kind === "local" && <><OfflineBanner /><UpdateBanner status={status} /></>}
-      <DesktopAppBanner />
       {error && (!projects || !state) ? <RouteFailure error={error} reset={retry} />
         : !projects || !state ? <RoutePending />
           : onboarding ? (

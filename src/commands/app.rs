@@ -632,7 +632,7 @@ mod imp {
         // Before GTK starts: the window class the dock matches to the desktop
         // entry's StartupWMClass.
         #[cfg(target_os = "linux")]
-        gtk::glib::set_prgname(Some("OpenResearch"));
+        gtk::glib::set_prgname(Some(crate::brand::APP_NAME));
         let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
 
         // Dashboard server on background workers (we're inside main's runtime).
@@ -706,7 +706,7 @@ mod imp {
         };
 
         let window = WindowBuilder::new()
-            .with_title("OpenResearch")
+            .with_title(crate::brand::APP_NAME)
             .with_inner_size(LogicalSize::new(1280.0, 820.0))
             .with_min_inner_size(LogicalSize::new(720.0, 480.0))
             // Shown once the dashboard has loaded, so it rarely flashes blank.
@@ -1033,13 +1033,13 @@ mod imp {
     #[cfg(target_os = "macos")]
     fn build_menu(quit: &MenuItem, reload: &MenuItem) -> muda::Result<Menu> {
         let about = AboutMetadata {
-            name: Some("OpenResearch".into()),
+            name: Some(crate::brand::APP_NAME.into()),
             version: Some(env!("CARGO_PKG_VERSION").into()),
             ..Default::default()
         };
         Menu::with_items(&[
             &Submenu::with_items(
-                "OpenResearch",
+                crate::brand::APP_NAME,
                 true,
                 &[
                     &PredefinedMenuItem::about(None, Some(about)),
@@ -1279,7 +1279,10 @@ mod tests {
         assert!(entry.contains(
             "\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/openresearch.png\n"
         ));
-        assert!(entry.contains("\nStartupWMClass=OpenResearch\n"));
+        // The dock matches this to the window class, which set_prgname makes APP_NAME.
+        let class = format!("\nStartupWMClass={}\n", crate::brand::APP_NAME);
+        assert!(entry.contains(&class));
+        assert!(entry.contains(&format!("\nName={}\n", crate::brand::APP_NAME)));
         assert!(!entry.contains("orx app"));
     }
 

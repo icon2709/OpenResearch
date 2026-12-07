@@ -1,0 +1,12 @@
+PreLab
+
+PreLab is based on OpenResearch by alphaXiv
+(https://github.com/alphaXiv/OpenResearch), used under the MIT License.
+The original copyright notice and license text are kept in LICENSE.
+
+PreLab changes:
+- App name, bundle id and local folders (~/.config/prelab, ~/.local/share/prelab,
+  ~/.cache/prelab), so PreLab never shares data with an installed OpenResearch.
+- No self-update from OpenResearch releases.
+- Research workflow skills (research-pack/) for study planning, literature
+  search and paper writing.

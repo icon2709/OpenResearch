@@ -510,6 +510,12 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/onboarding/complete", post(complete_onboarding))
         .route("/api/project-path/status", get(project_path_status))
         .route("/api/project-path/pick", post(pick_project_folder))
+        .route("/api/library", get(library_list))
+        .route("/api/library/import", post(library_import))
+        .route("/api/library/search", post(library_search))
+        .route("/api/library/papers/{id}/file", get(library_paper_file))
+        .route("/api/library/papers/{id}/index", post(library_index))
+        .route("/api/library/papers/{id}/text", get(library_text))
         .route("/api/git/install", post(install_git))
         .route("/api/projects", get(list_projects).post(create_project))
         .route(
@@ -853,6 +859,7 @@ fn remote_route_forbidden(path: &str) -> bool {
     matches!(
         path,
         "/api/project-path/pick"
+            | "/api/library/import"
             | "/api/git/install"
             | "/api/update"
             | "/api/update/apply"
@@ -1425,6 +1432,108 @@ async fn pick_project_folder() -> ApiResult {
     Ok(Json(json!({
         "path": path.map(|path| path.to_string_lossy().into_owned()),
     })))
+}
+
+// --- 논문 서재 (local paper library) ----------------------------------------
+
+fn paper_library() -> local::library::Library {
+    local::library::Library::open(local::library::library_dir())
+}
+
+async fn library_list() -> ApiResult {
+    blocking_api(|| {
+        let library = paper_library();
+        let papers = library.list().map_err(ApiError::from)?;
+        Ok(Json(json!({
+            "root": library.root().to_string_lossy(),
+            "papers": papers,
+        })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibraryImportBody {
+    path: String,
+}
+
+async fn library_import(Json(body): Json<LibraryImportBody>) -> ApiResult {
+    blocking_api(move || {
+        let report = paper_library()
+            .import(std::path::Path::new(body.path.trim()))
+            .map_err(bad_request)?;
+        Ok(Json(json!(report)))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibraryIndexBody {
+    pages: Vec<String>,
+    #[serde(default)]
+    meta: local::library::PaperMeta,
+}
+
+async fn library_index(Path(id): Path<String>, Json(body): Json<LibraryIndexBody>) -> ApiResult {
+    blocking_api(move || {
+        let paper = paper_library()
+            .set_index(&id, body.pages, body.meta)
+            .map_err(|_| not_found("paper"))?;
+        Ok(Json(json!({ "paper": paper })))
+    })
+    .await
+}
+
+/// Stored page texts (`null` when the paper hasn't been read yet).
+async fn library_text(Path(id): Path<String>) -> ApiResult {
+    blocking_api(move || {
+        let pages = paper_library().pages(&id).map_err(|_| not_found("paper"))?;
+        Ok(Json(json!({ "pages": pages })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibrarySearchBody {
+    groups: Vec<Vec<String>>,
+    #[serde(default)]
+    limit: Option<usize>,
+}
+
+async fn library_search(Json(body): Json<LibrarySearchBody>) -> ApiResult {
+    blocking_api(move || {
+        let hits = paper_library()
+            .search(&body.groups, body.limit.unwrap_or(200).min(1000))
+            .map_err(ApiError::from)?;
+        Ok(Json(json!({ "hits": hits })))
+    })
+    .await
+}
+
+async fn library_paper_file(
+    Path(id): Path<String>,
+    method: Method,
+    headers: HeaderMap,
+) -> std::result::Result<Response, ApiError> {
+    let (type_path, file) = tokio::task::spawn_blocking(move || {
+        let path = paper_library()
+            .paper_path(&id)
+            .map_err(|_| not_found("paper"))?;
+        let file = std::fs::File::open(&path).map_err(|_| not_found("paper"))?;
+        Ok::<_, ApiError>((path.to_string_lossy().into_owned(), file))
+    })
+    .await
+    .map_err(|e| ApiError::from(anyhow!("file task failed: {e}")))??;
+    crate::commands::file_serve::disk_response(
+        &type_path,
+        file,
+        local::files::presentation_for_path(&type_path),
+        &method,
+        &headers,
+        "private, max-age=3600",
+    )
+    .await
+    .map_err(ApiError::from)
 }
 
 // --- papers (new-project "from a paper" flow; proxies alphaXiv) ------------
@@ -3488,6 +3597,35 @@ async fn write_project_file(
 struct OpenProjectFileReq {
     path: String,
     session_id: Option<String>,
+    /// `"artifacts"` opens a file from the project's artifacts dir instead of
+    /// the checkout.
+    source: Option<String>,
+}
+
+/// Where a file-open request's path is rooted.
+#[derive(Debug)]
+enum OpenFileSource {
+    Checkout,
+    Artifacts,
+}
+
+impl OpenFileSource {
+    fn parse(source: Option<&str>) -> Result<Self, ApiError> {
+        match source {
+            None | Some("checkout") => Ok(Self::Checkout),
+            Some("artifacts") => Ok(Self::Artifacts),
+            Some(other) => Err(bad_request(format!("unknown file source: {other}"))),
+        }
+    }
+}
+
+/// Canonical path of an artifacts-relative file, confined to the artifacts dir.
+fn confined_artifact_file(id: &str, rel_path: &str) -> Result<std::path::PathBuf, ApiError> {
+    let store = Store::open()?;
+    let project = store
+        .get_local_project(id)?
+        .ok_or_else(|| not_found("project"))?;
+    local::files::file_path(&project, rel_path).map_err(|_| not_found("file"))
 }
 
 /// Canonical path of a checkout-relative file, confined to the checkout root.
@@ -3524,7 +3662,10 @@ async fn open_project_file(
     Json(req): Json<OpenProjectFileReq>,
 ) -> ApiResult {
     blocking_api(move || {
-        let full = confined_checkout_file(&id, &req, "open")?;
+        let full = match OpenFileSource::parse(req.source.as_deref())? {
+            OpenFileSource::Checkout => confined_checkout_file(&id, &req, "open")?,
+            OpenFileSource::Artifacts => confined_artifact_file(&id, &req.path)?,
+        };
         if full.is_dir() {
             return Err(bad_request("path is a directory"));
         }
@@ -8717,6 +8858,26 @@ mod tests {
         .unwrap();
         let result = set_project_ui_state(Path("project".into()), Json(unsupported)).await;
         assert_eq!(result.err().unwrap().0, StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn file_open_source_defaults_to_the_checkout_and_accepts_artifacts() {
+        assert!(matches!(
+            OpenFileSource::parse(None),
+            Ok(OpenFileSource::Checkout)
+        ));
+        assert!(matches!(
+            OpenFileSource::parse(Some("checkout")),
+            Ok(OpenFileSource::Checkout)
+        ));
+        assert!(matches!(
+            OpenFileSource::parse(Some("artifacts")),
+            Ok(OpenFileSource::Artifacts)
+        ));
+        match OpenFileSource::parse(Some("home")) {
+            Err(err) => assert_eq!(err.0, StatusCode::BAD_REQUEST),
+            Ok(source) => panic!("unknown source accepted as {source:?}"),
+        }
     }
 
     #[test]

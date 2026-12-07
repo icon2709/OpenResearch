@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=OpenResearch
+Name=PreLab
 Comment=Automated ML research with your coding agents
 Exec=orx app
 Icon=OpenResearch
 Categories=Development;
 Terminal=false
-StartupWMClass=OpenResearch
+StartupWMClass=PreLab

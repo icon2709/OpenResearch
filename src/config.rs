@@ -2,7 +2,7 @@
 //!
 //! Credentials live at
 //! `$XDG_CONFIG_HOME/openresearch/credentials.json` (falling back to
-//! `~/.config/openresearch/credentials.json`), written owner-only (mode 0600).
+//! `~/.config/prelab/credentials.json`), written owner-only (mode 0600).
 
 use std::path::PathBuf;
 
@@ -83,7 +83,7 @@ pub(crate) fn config_dir() -> PathBuf {
                 .unwrap_or_else(|| PathBuf::from("."))
                 .join(".config")
         });
-    base.join("openresearch")
+    base.join(crate::brand::DIR_NAME)
 }
 
 fn credentials_path() -> PathBuf {

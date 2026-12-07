@@ -5,8 +5,8 @@
 //! HTTP/SSE. Run logs are plain append-only files under `run-logs/<runId>.log`
 //! so tailing (serve) and appending (supervise) never contend on the db.
 //!
-//! Data dir: `$ORX_DATA_DIR`, else `$XDG_DATA_HOME/openresearch`, else
-//! `~/.local/share/openresearch`.
+//! Data dir: `$ORX_DATA_DIR`, else `$XDG_DATA_HOME/prelab`, else
+//! `~/.local/share/prelab`.
 
 mod telemetry;
 pub(crate) use telemetry::{InvocationIdentity, TokenUsage};
@@ -29,9 +29,9 @@ pub fn data_dir() -> PathBuf {
     //   2. persisted user choice (config_dir()/settings.json `dataDir`) — set
     //      from the UI's Storage settings. Read fresh every call (no cache) so a
     //      just-completed data-dir move is picked up by the next Store::open().
-    //   3. $XDG_DATA_HOME/openresearch — ambient system default *base*; an
+    //   3. $XDG_DATA_HOME/prelab — ambient system default *base*; an
     //      explicit UI choice rightly beats it, so it sits below (2).
-    //   4. ~/.local/share/openresearch — hardcoded default.
+    //   4. ~/.local/share/prelab — hardcoded default.
     if let Some(dir) = env_path("ORX_DATA_DIR") {
         return dir;
     }
@@ -146,7 +146,7 @@ fn env_path(key: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// `$XDG_DATA_HOME/openresearch` else `~/.local/share/openresearch` — the tail
+/// `$XDG_DATA_HOME/prelab` else `~/.local/share/prelab` — the tail
 /// of the resolution chain, shared by `data_dir()` and `default_data_dir()`.
 fn xdg_default_data_dir() -> PathBuf {
     let base = env_path("XDG_DATA_HOME").unwrap_or_else(|| {
@@ -155,7 +155,7 @@ fn xdg_default_data_dir() -> PathBuf {
             .join(".local")
             .join("share")
     });
-    base.join("openresearch")
+    base.join(crate::brand::DIR_NAME)
 }
 
 /// The data dir ignoring any persisted user choice — where resolution would
@@ -180,7 +180,7 @@ pub enum DataDirSource {
     Config,
     /// Derived from `$XDG_DATA_HOME` (no user choice).
     Xdg,
-    /// Hardcoded `~/.local/share/openresearch`.
+    /// Hardcoded `~/.local/share/prelab`.
     Default,
 }
 

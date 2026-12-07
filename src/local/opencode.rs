@@ -332,12 +332,16 @@ pub fn ensure_playbook(
     // semantics) so this session's agent discovers them natively.
     if let Some(dir) = session_skills_dir {
         super::agent_skills::ensure_session_skills(&workdir, dir)?;
+        // PreLab's study-* skills are built in too, written before uploads so
+        // an upload with the same name does not replace them.
+        super::research_pack::write_skills_into_session(&workdir, dir)?;
         // Explicit uploads land beside the built-ins; discovered skills stay native.
         super::user_skills::write_into_session(&workdir, dir)?;
     }
     // LaTeX templates the agent copies from, written fresh for the same reason —
     // and independent of the skills dir, since no harness owns them.
     super::latex_templates::write_into_session(&workdir)?;
+    super::research_pack::write_templates_into_session(&workdir)?;
     // One shared exclude covers every worktree.
     exclude_agent_files(Path::new(&project.repo_path));
     // The playbook points the agent at the artifacts dir — make sure it exists.

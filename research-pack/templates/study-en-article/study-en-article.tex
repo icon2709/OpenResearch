@@ -1,0 +1,45 @@
+% study-en-article: English manuscript base template (research-pack)
+% Use the journal's official template when one exists; this is the fallback.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\title{Title}
+\author{Author Name\thanks{Affiliation}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Abstract: purpose, methods, results, and conclusions in one paragraph.
+\end{abstract}
+
+\section{Introduction}
+Background and aims \citep{placeholder}.
+
+\section{Methods}
+\subsection{Participants}
+\subsection{Measures}
+\subsection{Statistical Analysis}
+
+\section{Results}
+Every number here comes from a file under study/results/.
+
+\section{Discussion}
+
+\section{Conclusion}
+
+\section*{Use of AI Tools}
+AI tools were used in preparing this manuscript. The authors reviewed all content and take full responsibility for it.
+
+% References: replace this block with the output of refs_export.py --format latex.
+\begin{thebibliography}{1}
+\bibitem[Placeholder(2000)]{placeholder} Placeholder (2000). Replace with refs\_export.py output.
+\end{thebibliography}
+
+\end{document}

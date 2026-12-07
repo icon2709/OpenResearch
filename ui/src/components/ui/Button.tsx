@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 import { cn } from "./cn";
 
-type ButtonVariant = "default" | "primary" | "ghost" | "danger" | "warning";
+type ButtonVariant = "default" | "primary" | "ghost" | "danger" | "warning" | "neu" | "neu-primary";
 type ButtonSize = "default" | "small" | "large";
 
 const BASE = [
@@ -17,6 +17,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: "border-transparent bg-transparent text-text [&:hover:not(:disabled)]:bg-surface [&:active:not(:disabled)]:bg-highlight [&.active]:bg-surface [&.active]:text-muted",
   danger: "border-border bg-background text-accent-red [&:hover:not(:disabled)]:bg-danger-hover [&:active:not(:disabled)]:bg-danger-active",
   warning: "border-accent-amber bg-background text-accent-amber [&:hover:not(:disabled)]:bg-accent-amber-subtle [&:active:not(:disabled)]:bg-highlight",
+  // Soft (neumorphic) surfaces, used by 논문 서재: raised at rest, pressed in when held or active.
+  neu: "border-transparent bg-neu text-text shadow-neu-raised-sm transition-shadow [&:hover:not(:disabled)]:text-primary [&:active:not(:disabled)]:shadow-neu-inset [&.active]:shadow-neu-inset [&.active]:text-primary",
+  "neu-primary": "border-transparent bg-neu font-semibold text-primary shadow-neu-raised-sm transition-shadow [&:active:not(:disabled)]:shadow-neu-inset",
 };
 
 const SIZES: Record<ButtonSize, string> = {

@@ -397,7 +397,7 @@ async fn codex_model_list(bin: &Path, configured_effort: Option<&str>) -> Option
                 "params": {
                     "clientInfo": {
                         "name": "orx",
-                        "title": "OpenResearch",
+                        "title": crate::brand::APP_NAME,
                         "version": env!("CARGO_PKG_VERSION"),
                     },
                     "capabilities": { "experimentalApi": true },

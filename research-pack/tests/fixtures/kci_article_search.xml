@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 재구성한 예시: KCI 문서(dtstSeqNo=1)의 응답 명세 표에 적힌 요소·속성 구조로 만든 가상 응답.
+     문서 화면에 샘플 XML 원문이 나오지 않아 실제 응답과 다를 수 있다. 내용은 가상이다. -->
+<MetaData>
+  <result>
+    <total>2</total>
+  </result>
+  <outputData>
+    <record>
+      <journalInfo journal-id="SER000000001">
+        <journal-name>가상체육학회지</journal-name>
+        <publisher-name>가상체육학회</publisher-name>
+        <pub-year>2021</pub-year>
+        <pub-mon>03</pub-mon>
+        <volume>60</volume>
+        <issue>2</issue>
+      </journalInfo>
+      <articleInfo article-id="ART000000001">
+        <title-group>
+          <article-title lang="foreign">Effects of Whole-Body EMS Training (foreign)</article-title>
+          <article-title lang="original">전신 전기근육자극 훈련이 중년 여성의 근력에 미치는 영향</article-title>
+          <article-title lang="english">Effects of Whole-Body EMS Training on Muscle Strength in Middle-Aged Women</article-title>
+        </title-group>
+        <author-group>
+          <author author-division="1">김민수(가상대학교)</author>
+          <author author-division="2">이영희(가상대학교)</author>
+        </author-group>
+        <abstract-group>
+          <abstract lang="original">본 연구는 전신 전기근육자극 훈련이 근력에 미치는 영향을 검증하였다.</abstract>
+          <abstract lang="english">This study examined the effects of whole-body EMS training.</abstract>
+        </abstract-group>
+        <fpage>101</fpage>
+        <lpage>112</lpage>
+        <doi>10.0000/fake.2021.60.2.101</doi>
+        <citation-count kci="3" wos="0"/>
+        <url>https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART000000001</url>
+        <verified>Y</verified>
+      </articleInfo>
+    </record>
+    <record>
+      <journalInfo journal-id="SER000000002">
+        <journal-name>가상운동과학</journal-name>
+        <pub-year>2019</pub-year>
+        <volume>28</volume>
+        <issue>4</issue>
+      </journalInfo>
+      <articleInfo>
+        <title-group>
+          <article-title lang="original">저항운동 강도와 근비대 &amp; 근력 변화</article-title>
+        </title-group>
+        <author-group>
+          <author author-division="1"><name>박지훈</name><name-eng>Park Jihoon</name-eng><institution>가상연구원</institution></author>
+        </author-group>
+        <url>https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART000000002</url>
+      </articleInfo>
+    </record>
+  </outputData>
+</MetaData>

@@ -117,13 +117,13 @@ import { FileViewer, type FileScrollPosition } from "./components/FileViewer";
 import { confirmFileDiscard, FileBufferSession } from "./fileSync";
 import { RailHeader } from "./components/Header";
 import { UpdateBanner, useUpdateStatus } from "./components/UpdateBanner";
-import { DesktopAppBanner } from "./components/DesktopAppBanner";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { NewProjectDialog } from "./components/ProjectsHome";
 import { ExperimentsTable } from "./components/ExperimentsTable";
 import { archiveActionsByExperiment } from "./components/ArchiveMenu";
 import { Md } from "./components/Md";
 import { SettingsView, type SettingsTab } from "./components/SettingsPage";
+import { LibraryPopup } from "./components/LibraryView";
 import { DemoWelcomeModal } from "./components/Tour";
 import { TreeView } from "./components/TreeView";
 import { onChatEvent, useOrxEvents } from "./events";
@@ -615,7 +615,18 @@ export default function App({ runtime, projectId, pane }: { runtime: RuntimeInfo
     }
   }, [setContentTabOrder, setPreviewTab, setRightTab, closePanel]);
 
-  const selectMainView = setMainView;
+  // 논문 서재 opens as a popup over PreLab rather than in place of the chat.
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const selectMainView = useCallback((view: "chat" | "skills" | SettingsTab) => {
+    if (view === "library") setLibraryOpen(true);
+    else setMainView(view);
+  }, [setMainView]);
+  // An old link or a restored view that points at the library opens the popup.
+  useEffect(() => {
+    if (mainView !== "library") return;
+    setLibraryOpen(true);
+    setMainView("chat");
+  }, [mainView, setMainView]);
 
   const rightPaneState = useMemo<RightPaneSessionState>(() => ({
     rightTab: persistentRightTab(rightTab),
@@ -758,7 +769,7 @@ export default function App({ runtime, projectId, pane }: { runtime: RuntimeInfo
   // The home, error, and loading screens leave projects populated but show no project.
   useEffect(() => {
     const name = startupError || uiState === null ? null : activeProject?.name;
-    document.title = name ? `${autoDir(name)} — OpenResearch` : "OpenResearch";
+    document.title = name ? `${autoDir(name)} — PreLab` : "PreLab";
   }, [startupError, uiState, activeProject]);
 
   const projectIdRef = useRef(projectId);
@@ -1747,7 +1758,7 @@ export default function App({ runtime, projectId, pane }: { runtime: RuntimeInfo
     <div className="app flex flex-col h-full">
       {runtime.kind === "local" && <OfflineBanner />}
       {runtime.kind === "local" && <UpdateBanner status={updateStatus} />}
-      <DesktopAppBanner />
+      {libraryOpen && <LibraryPopup remote={runtime.kind === "ssh"} onClose={() => setLibraryOpen(false)} />}
       {workspaceError && <div role="alert" className="flex items-center gap-2 px-4 mac-titlebar:ps-20 win-titlebar:pe-36 py-2 text-subtext"><span>{workspaceError}</span><Button onClick={retryWorkspace}>{m.app_retry()}</Button></div>}
       <div className={`app-body workspace-body relative flex flex-1 min-h-0 py-0 px-3.5 ${workspaceCardVisible ? "workspace-card-visible" : ""}`}>
         {projectId && (
@@ -1786,7 +1797,7 @@ export default function App({ runtime, projectId, pane }: { runtime: RuntimeInfo
           >
             {mainView === "skills" ? (
               <SkillsTab />
-            ) : mainView !== "chat" ? (
+            ) : mainView === "library" ? null : mainView !== "chat" ? (
               <SettingsView
                 remote={runtime.kind === "ssh"}
                 tab={mainView}
