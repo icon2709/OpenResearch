@@ -3488,6 +3488,35 @@ async fn write_project_file(
 struct OpenProjectFileReq {
     path: String,
     session_id: Option<String>,
+    /// `"artifacts"` opens a file from the project's artifacts dir instead of
+    /// the checkout.
+    source: Option<String>,
+}
+
+/// Where a file-open request's path is rooted.
+#[derive(Debug)]
+enum OpenFileSource {
+    Checkout,
+    Artifacts,
+}
+
+impl OpenFileSource {
+    fn parse(source: Option<&str>) -> Result<Self, ApiError> {
+        match source {
+            None | Some("checkout") => Ok(Self::Checkout),
+            Some("artifacts") => Ok(Self::Artifacts),
+            Some(other) => Err(bad_request(format!("unknown file source: {other}"))),
+        }
+    }
+}
+
+/// Canonical path of an artifacts-relative file, confined to the artifacts dir.
+fn confined_artifact_file(id: &str, rel_path: &str) -> Result<std::path::PathBuf, ApiError> {
+    let store = Store::open()?;
+    let project = store
+        .get_local_project(id)?
+        .ok_or_else(|| not_found("project"))?;
+    local::files::file_path(&project, rel_path).map_err(|_| not_found("file"))
 }
 
 /// Canonical path of a checkout-relative file, confined to the checkout root.
@@ -3524,7 +3553,10 @@ async fn open_project_file(
     Json(req): Json<OpenProjectFileReq>,
 ) -> ApiResult {
     blocking_api(move || {
-        let full = confined_checkout_file(&id, &req, "open")?;
+        let full = match OpenFileSource::parse(req.source.as_deref())? {
+            OpenFileSource::Checkout => confined_checkout_file(&id, &req, "open")?,
+            OpenFileSource::Artifacts => confined_artifact_file(&id, &req.path)?,
+        };
         if full.is_dir() {
             return Err(bad_request("path is a directory"));
         }
@@ -8717,6 +8749,26 @@ mod tests {
         .unwrap();
         let result = set_project_ui_state(Path("project".into()), Json(unsupported)).await;
         assert_eq!(result.err().unwrap().0, StatusCode::BAD_REQUEST);
+    }
+
+    #[test]
+    fn file_open_source_defaults_to_the_checkout_and_accepts_artifacts() {
+        assert!(matches!(
+            OpenFileSource::parse(None),
+            Ok(OpenFileSource::Checkout)
+        ));
+        assert!(matches!(
+            OpenFileSource::parse(Some("checkout")),
+            Ok(OpenFileSource::Checkout)
+        ));
+        assert!(matches!(
+            OpenFileSource::parse(Some("artifacts")),
+            Ok(OpenFileSource::Artifacts)
+        ));
+        match OpenFileSource::parse(Some("home")) {
+            Err(err) => assert_eq!(err.0, StatusCode::BAD_REQUEST),
+            Ok(source) => panic!("unknown source accepted as {source:?}"),
+        }
     }
 
     #[test]

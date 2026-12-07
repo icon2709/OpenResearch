@@ -542,6 +542,14 @@ export const openFileInEditor = (
     sessionId: opts.sessionId,
   });
 
+/** Open an artifacts-dir file (a Word document, say) in the OS default app on
+ * the machine running `orx up`. */
+export const openArtifactInDefaultApp = (projectId: string, path: string) =>
+  post<{ ok: boolean }>(`/api/projects/${projectId}/file/open`, {
+    path,
+    source: "artifacts",
+  });
+
 /** Reveal a checkout file in the OS file manager on the machine running `orx up`. */
 export const revealFileInManager = (
   projectId: string,

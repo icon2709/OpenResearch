@@ -44,6 +44,9 @@ import {
   type FileContextMenuTarget,
 } from "./FileTreeActions";
 import { IconButton, IconButtonLink, LoadingRow, showAlert, Spinner } from "./ui";
+import { cn } from "./ui/cn";
+import { StudyOverview } from "./StudyOverview";
+import { STUDY_STATE_PATH, parseStudyState } from "../studyState";
 
 /** Any href with a URI scheme (https:, mailto:, data:, …) or a
  * protocol-relative // — i.e. not an artifact-relative path to resolve. */
@@ -535,6 +538,17 @@ export function ArtifactsTab({
   const [contextMenu, setContextMenu] = useState<FileContextMenuTarget | null>(null);
   const [renamingPath, setRenamingPath] = useState<string | null>(null);
   const treeRef = useRef<HTMLDivElement>(null);
+  // A research-pack study gets an overview; the file tree stays one click away.
+  const [view, setView] = useState<"overview" | "files">("overview");
+  const stateEntry = artifacts ? findArtifactEntry(artifacts.entries, STUDY_STATE_PATH) : null;
+  const stateText = useQuery({
+    ...getArtifactFileTextQuery(project.id, STUDY_STATE_PATH),
+    enabled: !!stateEntry && !stateEntry.isDir,
+  });
+  const studyState = useMemo(
+    () => (stateEntry && stateText.data && !stateText.data.binary ? parseStudyState(stateText.data.content) : null),
+    [stateEntry, stateText.data],
+  );
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -656,47 +670,87 @@ export function ArtifactsTab({
     );
   }
 
-  return (
-    <div className="files-tab h-full min-h-0 flex bg-background @container">
-      <div className="ftree-pane relative shrink-0 flex flex-col min-h-0 border-s border-s-border-variant border-e border-e-border-variant bg-background [@container((max-width:_720px))]:!w-full" ref={treeRef} style={{ width: treeWidth }}>
-        <div className="ftree-resizer absolute -end-[3px] top-0 bottom-0 w-1.5 cursor-col-resize z-30 [&:hover]:bg-resizer-hover [&:active]:bg-resizer-hover [@container((max-width:_720px))]:hidden" onPointerDown={resizeTree} />
-        <div className="ftree-scroll flex-1 min-h-0 overflow-y-auto file-tree py-1.5 px-0 text-sm">
-          {tree(artifacts.entries)}
-          {artifacts.truncated && (
-            <p className="files-truncated m-0 py-2 px-3.5 text-sm text-muted">{m.artifacts_tab_listing_truncated_the_folder_has_more_artifacts()}</p>
-          )}
+  const viewToggle = studyState && (
+    <div className="study-view-toggle flex shrink-0 items-center border-b border-b-border-variant bg-background px-3 py-2">
+      <div className="inline-flex rounded-md border border-border p-0.5" role="group">
+        {(["overview", "files"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={cn(
+              "h-7 rounded-sm px-3 text-sm transition-[background,color] duration-120 ease-standard focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-text focus-visible:outline-offset-1",
+              view === v ? "bg-primary-subtle font-medium text-primary" : "text-subtext [&:hover]:text-text",
+            )}
+          >
+            {v === "overview" ? m.study_view_overview() : m.study_view_files()}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (studyState && view === "overview") {
+    return (
+      <div className="h-full min-h-0 flex flex-col bg-background">
+        {viewToggle}
+        <div className="flex-1 min-h-0">
+          <StudyOverview
+            projectId={project.id}
+            state={studyState}
+            entries={artifacts.entries}
+            onView={onOpenFile}
+          />
         </div>
       </div>
-      {selectedEntry ? (
-        // Keyed by path so per-file view state (source toggle, fetched body)
-        // starts fresh on every selection instead of leaking across artifacts.
-        <PreviewPane
-          key={selectedEntry.path}
-          projectId={project.id}
-          entry={selectedEntry}
-          onDelete={remove}
-          artifactEntries={artifacts.entries}
-        />
-      ) : (
-        <div className="fpreview flex-1 min-w-0 flex flex-col min-h-0 bg-background fpreview-none items-center justify-center gap-2 text-sm text-muted [@container((max-width:_720px))]:hidden">
-          <MousePointerClick size={22} strokeWidth={1.5} />
-          <span>{m.artifacts_tab_click_an_artifact_to_view_it()}</span>
+    );
+  }
+
+  return (
+    <div className="h-full min-h-0 flex flex-col bg-background">
+      {viewToggle}
+      <div className="files-tab flex-1 min-h-0 flex bg-background @container">
+        <div className="ftree-pane relative shrink-0 flex flex-col min-h-0 border-s border-s-border-variant border-e border-e-border-variant bg-background [@container((max-width:_720px))]:!w-full" ref={treeRef} style={{ width: treeWidth }}>
+          <div className="ftree-resizer absolute -end-[3px] top-0 bottom-0 w-1.5 cursor-col-resize z-30 [&:hover]:bg-resizer-hover [&:active]:bg-resizer-hover [@container((max-width:_720px))]:hidden" onPointerDown={resizeTree} />
+          <div className="ftree-scroll flex-1 min-h-0 overflow-y-auto file-tree py-1.5 px-0 text-sm">
+            {tree(artifacts.entries)}
+            {artifacts.truncated && (
+              <p className="files-truncated m-0 py-2 px-3.5 text-sm text-muted">{m.artifacts_tab_listing_truncated_the_folder_has_more_artifacts()}</p>
+            )}
+          </div>
         </div>
-      )}
-      {contextMenu && (
-        <FileContextMenu
-          target={contextMenu}
-          onOpen={() => onOpenFile(contextMenu.path)}
-          onRename={canRenameFile(contextMenu.path) ? () => setRenamingPath(contextMenu.path) : undefined}
-          onDuplicate={() => void manage(contextMenu.path, { action: "duplicate" })}
-          onCopyPath={() => copyPath(contextMenu.path)}
-          onDelete={() => {
-            if (window.confirm(m.artifact_delete_confirm({ path: ltr(contextMenu.path) })))
-              remove(contextMenu.path);
-          }}
-          onClose={() => setContextMenu(null)}
-        />
-      )}
+        {selectedEntry ? (
+          // Keyed by path so per-file view state (source toggle, fetched body)
+          // starts fresh on every selection instead of leaking across artifacts.
+          <PreviewPane
+            key={selectedEntry.path}
+            projectId={project.id}
+            entry={selectedEntry}
+            onDelete={remove}
+            artifactEntries={artifacts.entries}
+          />
+        ) : (
+          <div className="fpreview flex-1 min-w-0 flex flex-col min-h-0 bg-background fpreview-none items-center justify-center gap-2 text-sm text-muted [@container((max-width:_720px))]:hidden">
+            <MousePointerClick size={22} strokeWidth={1.5} />
+            <span>{m.artifacts_tab_click_an_artifact_to_view_it()}</span>
+          </div>
+        )}
+        {contextMenu && (
+          <FileContextMenu
+            target={contextMenu}
+            onOpen={() => onOpenFile(contextMenu.path)}
+            onRename={canRenameFile(contextMenu.path) ? () => setRenamingPath(contextMenu.path) : undefined}
+            onDuplicate={() => void manage(contextMenu.path, { action: "duplicate" })}
+            onCopyPath={() => copyPath(contextMenu.path)}
+            onDelete={() => {
+              if (window.confirm(m.artifact_delete_confirm({ path: ltr(contextMenu.path) })))
+                remove(contextMenu.path);
+            }}
+            onClose={() => setContextMenu(null)}
+          />
+        )}
+      </div>
     </div>
   );
 }
