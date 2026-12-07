@@ -200,7 +200,12 @@ impl Library {
         let mut report = ImportReport::default();
         for path in files {
             let rel = path.strip_prefix(folder).unwrap_or(&path);
-            let rel_text = rel.to_string_lossy().into_owned();
+            // "/" on every system, so Windows reports the same text as macOS.
+            let rel_text = rel
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/");
             if !is_pdf_name(&path) {
                 report.skipped.push(rel_text);
                 continue;

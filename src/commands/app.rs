@@ -1279,7 +1279,10 @@ mod tests {
         assert!(entry.contains(
             "\nIcon=/home/me/.local/share/icons/hicolor/256x256/apps/openresearch.png\n"
         ));
-        assert!(entry.contains("\nStartupWMClass=OpenResearch\n"));
+        // The dock matches this to the window class, which set_prgname makes APP_NAME.
+        let class = format!("\nStartupWMClass={}\n", crate::brand::APP_NAME);
+        assert!(entry.contains(&class));
+        assert!(entry.contains(&format!("\nName={}\n", crate::brand::APP_NAME)));
         assert!(!entry.contains("orx app"));
     }
 

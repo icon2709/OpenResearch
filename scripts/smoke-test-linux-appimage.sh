@@ -64,13 +64,13 @@ visible=
 for _ in $(seq 1 30); do
   grep -q 'showing the window anyway' "$LOG" && fail "The dashboard never finished loading."
   # shellcheck disable=SC2086
-  if env $X_ENV xdotool search --onlyvisible --class '^OpenResearch$' >/dev/null 2>&1; then
+  if env $X_ENV xdotool search --onlyvisible --class '^PreLab$' >/dev/null 2>&1; then
     visible=1
     break
   fi
   sleep 1
 done
-[ -n "$visible" ] || fail "No window of class OpenResearch appeared."
+[ -n "$visible" ] || fail "No window of class PreLab appeared."
 grep -q 'showing the window anyway' "$LOG" && fail "The dashboard never finished loading."
 grep -qxF "TryExec=$APPIMAGE" "$XDG_DATA_HOME/applications/openresearch.desktop" \
   || fail "The app did not install its desktop entry."
