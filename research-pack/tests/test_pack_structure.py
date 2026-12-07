@@ -18,7 +18,7 @@ REQUIRED_PHRASES: dict[str, list[str]] = {
     "study-cite-check": ["cite_check.py", "refs/raw", "말없이 빼지 않는다"],
     "study-plan": ["plan_check.py", "40-plan.md", "심의 통과를 뜻하지 않는다",
                    "KCI(한국학술지인용색인) 데이터를 활용"],
-    "study-checkin": ["data_check.py pii", "읽기 전에", "50-log.md", "--origin real"],
+    "study-checkin": ["data_check.py pii", "읽기 전에", "50-log.md", "--origin real", "same_value", "DIFFERENT"],
     "study-write": ["provenance_check.py", "cite_check.py", "paper_sync.py restore", "AI 사용 고지",
                     "refs_export.py", "build_docx.py", "KCI(한국학술지인용색인) 데이터 활용"],
     "study-review": ["dedupe.py", "prisma_flow.py", "search-log.csv", "독립 선별"],

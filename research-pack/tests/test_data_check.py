@@ -155,6 +155,42 @@ class DataCheckTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("NOTE MISSING_VALUE 메모 1", r.stdout)
 
+    # --- 같은 값이어야 하는 열 묶음 (예: 사전·사후 측정기) ---
+    def same_rules(self, same):
+        self.rules.write_text(json.dumps(dict(RULES, same_value=same), ensure_ascii=False), encoding="utf-8")
+
+    def test_same_value_pair_reports_differing_rows_without_values(self):
+        self.same_rules([["기기_전", "기기_후"]])
+        r = self.check(self.csv("pid,근력_전,군,기기_전,기기_후\n"
+                                "P01,30,실험,기기알파,기기알파\nP02,31,대조,기기알파,기기베타\n"))
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("DIFFERENT 기기_전 기기_후 1건 값이 다름 (행: P02)", r.stdout)
+        self.assertNotIn("기기베타", r.stdout + r.stderr)
+
+    def test_same_value_pair_skips_rows_with_a_missing_side(self):
+        self.same_rules([["기기_전", "기기_후"]])
+        r = self.check(self.csv("pid,근력_전,군,기기_전,기기_후\nP01,30,실험,기기알파,\nP02,31,대조,기기알파,NA\n"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_same_value_pair_ignores_surrounding_spaces(self):
+        self.same_rules([["기기_전", "기기_후"]])
+        r = self.check(self.csv("pid,근력_전,군,기기_전,기기_후\nP01,30,실험,기기알파 , 기기알파\n"))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_same_value_pair_missing_column_reported(self):
+        self.same_rules([["기기_전", "기기_후"]])
+        r = self.check(self.csv("pid,근력_전,군,기기_전\nP01,30,실험,기기알파\n"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("MISSING_COLUMN 기기_후", r.stdout)
+
+    def test_bad_same_value_rules_exit_2(self):
+        for bad in ["기기_전", [["기기_전"]], [["기기_전", 3]], [["a", "b", "c"]]]:
+            with self.subTest(same=bad):
+                self.same_rules(bad)
+                r = self.check(self.csv("pid,근력_전,군\nP01,30,실험\n"))
+                self.assertEqual(r.returncode, 2, r.stdout)
+                self.assertNotIn("Traceback", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

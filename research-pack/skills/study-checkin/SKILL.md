@@ -30,8 +30,11 @@ python3 <skills>/study-checkin/scripts/data_check.py pii <파일.csv>
    ```json
    {"id_column": "pid",
     "columns": {"악력_사전": {"type": "number", "required": true, "min": 0, "max": 80},
-                "군": {"type": "category", "required": true, "allowed": ["실험", "대조"]}}}
+                "군": {"type": "category", "required": true, "allowed": ["실험", "대조"]}},
+    "same_value": [["측정기_사전", "측정기_사후"]]}
    ```
+   `same_value`에는 한 참가자 안에서 값이 같아야 하는 열 두 개를 묶는다(예: 사전·사후 측정기, 측정 자세).
+   계획서가 "사전·사후를 같은 조건으로 측정한다"고 정했으면 그 조건을 기록하는 열을 여기에 넣는다.
 2. 점검한다. 개인정보 검사를 다시 먼저 하며, 걸리면 다른 점검을 하지 않는다.
    ```sh
    python3 <skills>/study-checkin/scripts/data_check.py check <파일.csv> --rules <study>/data/rules.json
@@ -46,6 +49,7 @@ python3 <skills>/study-checkin/scripts/data_check.py pii <파일.csv>
    | `RANGE` | 허용 범위 밖 값 |
    | `CATEGORY` | 허용되지 않은 범주 |
    | `DUP_ID` | 같은 참가자 id가 여러 번 |
+   | `DIFFERENT` | `same_value`로 묶은 두 열의 값이 그 행에서 다르다(한쪽이 비어 있으면 비교하지 않는다). 계획서대로 처리하고 `50-log.md`에 남긴다 |
    값을 고치는 판단(오타 수정, 제외)은 사용자가 한다. AI가 임의로 값을 바꾸거나 지우지 않는다.
 
 ## 진행 기록

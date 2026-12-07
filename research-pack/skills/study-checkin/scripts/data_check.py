@@ -6,8 +6,9 @@
 
 규칙 파일: {"id_column": "pid",
             "columns": {"<열>": {"type": "number"|"text"|"category", "required": true,
-                                 "min": 0, "max": 100, "allowed": ["..."]}}}
-출력 줄: ENCODING, PII, MISSING_COLUMN, MISSING_VALUE, FORMAT, RANGE, CATEGORY, DUP_ID
+                                 "min": 0, "max": 100, "allowed": ["..."]}},
+            "same_value": [["<열>", "<열>"]]}   # 한 행에서 두 열 값이 같아야 함(예: 사전·사후 측정기)
+출력 줄: ENCODING, PII, MISSING_COLUMN, MISSING_VALUE, FORMAT, RANGE, CATEGORY, DUP_ID, DIFFERENT
 NOTE 로 시작하는 줄은 참고용이며 통과/실패에 넣지 않는다(필수가 아닌 열의 빈 값).
 값은 출력하지 않는다(행 id만 최대 20개).
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
@@ -112,13 +113,19 @@ def validate_rules(rules) -> None:
             fail(2, f"columns.{col}.allowed 는 목록이어야 합니다.")
         if "required" in spec and not isinstance(spec["required"], bool):
             fail(2, f"columns.{col}.required 는 true 또는 false여야 합니다.")
+    same = rules.get("same_value", [])
+    if not isinstance(same, list) or not all(
+            isinstance(pair, list) and len(pair) == 2 and all(isinstance(c, str) for c in pair) for pair in same):
+        fail(2, "규칙 파일의 same_value 는 [[\"열\", \"열\"], ...] 형식이어야 합니다.")
 
 
 def rule_findings(header, rows, rules) -> list[str]:
     out = []
     id_col = rules.get("id_column")
     columns = rules.get("columns", {})
-    for col in ([id_col] if id_col else []) + list(columns):
+    same_pairs = rules.get("same_value", [])
+    expected = ([id_col] if id_col else []) + list(columns) + [c for pair in same_pairs for c in pair]
+    for col in dict.fromkeys(expected):
         if col not in header:
             out.append(f"MISSING_COLUMN {col}")
 
@@ -170,6 +177,20 @@ def rule_findings(header, rows, rules) -> list[str]:
             out.append(f"RANGE {col} {len(out_range)}건 허용 범위 밖 (행: {ids_text(out_range)})")
         if bad_cat:
             out.append(f"CATEGORY {col} {len(bad_cat)}건 허용되지 않은 값 (행: {ids_text(bad_cat)})")
+
+    for a, b in same_pairs:
+        if a not in header or b not in header:
+            continue
+        differ = []
+        for i, row in enumerate(rows):
+            va, vb = (row.get(a) or "").strip(), (row.get(b) or "").strip()
+            # 한쪽이 비어 있으면(탈락 등) 비교하지 않는다. 빈 값은 위의 MISSING_VALUE 가 알린다.
+            if va.casefold() in MISSING_MARKERS or vb.casefold() in MISSING_MARKERS:
+                continue
+            if va != vb:
+                differ.append(row_id(i, row))
+        if differ:
+            out.append(f"DIFFERENT {a} {b} {len(differ)}건 값이 다름 (행: {ids_text(differ)})")
     return out
 
 
