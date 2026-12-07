@@ -19,7 +19,7 @@ python3 <skills>/study-kr-search/scripts/kr_search.py kci "근감소증" --field
   `title` 외의 검색이 거절될 수 있다. 거절되면 제목 검색으로 바꾼다.
 - `--limit` 최대 100, `--page`로 다음 쪽, `--from`/`--to`는 `YYYYMM`.
 - 출력은 JSON이다: `source`, `query`, `field`, `total`, `results`(각 항목: `id`, `title`, `authors`,
-  `year`, `journal`, `volume`, `issue`, `abstract`, `doi`, `url`). `orx discover` 결과처럼 다룬다.
+  `year`, `journal`, `volume`, `issue`, `pages`, `abstract`, `doi`, `url`). `orx discover` 결과처럼 다룬다.
 
 ## 종료 코드
 
@@ -44,7 +44,7 @@ python3 <skills>/study-kr-search/scripts/kr_search.py kci "근감소증" --field
    python3 <skills>/study-kr-search/scripts/kr_search.py kci "<그 논문의 제목>" --raw-out <study>/refs/raw/<ref_id>.xml
    ```
    오류 응답은 저장하지 않는다. 응답에 다른 논문이 함께 들어 있어도 인용 검증은 제목이 맞는 레코드만 본다.
-3. `<study>/20-refs.csv`에 한 줄을 더한다. `source`는 `kci`, `source_id`는 결과의 `id`.
+3. `<study>/20-refs.csv`에 한 줄을 더한다. `source`는 `kci`, `source_id`는 결과의 `id`, `pages`는 결과의 `pages`(예: `995-999`).
    저자는 한글 이름 그대로 `;`로 구분한다.
 4. 인용할 근거 구절은 초록에서 그대로 옮겨 `<study>/20-evidence.csv`에 적는다.
 

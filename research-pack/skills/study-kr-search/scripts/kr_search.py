@@ -141,6 +141,7 @@ def _record(rec) -> dict:
         "volume": _text(_child(journal, "volume")),
         "issue": _text(_child(journal, "issue")),
         "abstract": _by_lang(abstracts),
+        "pages": "-".join(x for x in (_text(_child(article, "fpage")), _text(_child(article, "lpage"))) if x),
         "doi": _doi(_text(_child(article, "doi"))),
         "url": url,
     }

@@ -34,6 +34,8 @@
         <abstract-group>
           <abstract lang="original"><![CDATA[이 초록은 테스트용 가상 문장이다.]]></abstract>
         </abstract-group>
+        <fpage>101</fpage>
+        <lpage>112</lpage>
         <doi>http://dx.doi.org/10.0000/fake.2024.1</doi>
         <url>https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART100000001</url>
       </articleInfo>

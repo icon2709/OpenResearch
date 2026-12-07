@@ -26,13 +26,22 @@ description: "연구계획서 작성. 시뮬레이션과 문헌 조사 결과로
    python3 <skills>/study-plan/scripts/plan_check.py <study>/40-plan.md
    ```
    `MISSING`, `UNFILLED`, `NO_BASIS`가 없어질 때까지 고친다. 제목 글자를 바꾸지 않는다.
+4. 문헌 근거는 `[@ref_id]`로 단다. 인용이 있으면 계획서도 인용 검증을 통과해야 한다.
+   ```sh
+   python3 <skills>/study-cite-check/scripts/cite_check.py <study> <study>/40-plan.md
+   ```
+   계획서 끝에 `## 참고문헌` 절을 두고(내용은 비워 둔다. 워드 변환 때 채워진다), KCI에서 찾은 문헌을 인용했으면
+   KCI OpenAPI 이용 조건에 따라 그 앞에 "국내 문헌 검색에 KCI(한국학술지인용색인) 데이터를 활용하였다."를 적는다.
 
 ## 워드 파일
 
 검사를 통과하면 제출·공유용 워드 파일을 만든다(`study-write`의 스크립트, pandoc 필요).
+인용이 있으면 참고문헌을 함께 넣는다. `--bibliography`가 없으면 인용이 `[@ref_id]` 글자 그대로 남는다.
 
 ```sh
-python3 <skills>/study-write/scripts/build_docx.py <study>/40-plan.md --out <study>/40-plan.docx
+python3 <skills>/study-write/scripts/refs_export.py <study> --format csljson --out <study>/40-refs.json
+python3 <skills>/study-write/scripts/build_docx.py <study>/40-plan.md --out <study>/40-plan.docx \
+  --bibliography <study>/40-refs.json
 ```
 
 pandoc이 없다고 나오면(종료 코드 3) 마크다운 계획서만 넘기고 그 사실을 사용자에게 알린다.

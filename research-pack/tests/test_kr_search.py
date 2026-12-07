@@ -174,6 +174,10 @@ class KrSearchTest(unittest.TestCase):
         self.assertEqual([x["doi"] for x in r],
                          ["10.0000/fake.2024.1", "10.0000/fake.2024.2", "10.0000/fake.2024.3"])
 
+    def test_parse_pages_from_fpage_lpage(self):
+        r = m.parse_kci(read("kci_real_shape.xml"))["results"]
+        self.assertEqual([x["pages"] for x in r], ["101-112", "", ""])
+
     def test_build_url_asks_at_least_10_because_kci_minimum_is_10(self):
         u = m.build_url(BASE, "K", "근력", "title", 5, 1, None, None)
         q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)

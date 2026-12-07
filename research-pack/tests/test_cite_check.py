@@ -184,6 +184,19 @@ class CiteCheckTest(unittest.TestCase):
         r = self.check()
         self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_kci_cdata_doi_matches(self):
+        # 실제 KCI 응답은 DOI를 <![CDATA[http://dx.doi.org/…]]> 로 준다 (2026-12-07 확인)
+        (self.s / "refs" / "raw" / "kim2021.xml").write_text(
+            "<MetaData><outputData><record><journalInfo><pub-year>2021</pub-year></journalInfo>"
+            "<articleInfo article-id=\"ART1\"><title-group>"
+            "<article-title lang=\"original\"><![CDATA[Effects of EMS on Strength]]></article-title></title-group>"
+            "<author-group><author>Minsu Kim(가상대학교)</author></author-group>"
+            "<abstract-group><abstract lang=\"original\"><![CDATA[Strength increased by 12% after eight weeks.]]>"
+            "</abstract></abstract-group><doi><![CDATA[http://dx.doi.org/10.1/x]]></doi>"
+            "</articleInfo></record></outputData></MetaData>", encoding="utf-8")
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,8 @@ LATEX_CITE = re.compile(r"\\[A-Za-z]*[Cc]ite[A-Za-z]*\*?(?:\[[^\]]*\])*\{([^}]*)
 # Pandoc 인용: [@key], @key 본문 인용. 이메일(a@b.com)과 \@ 매크로는 앞 글자로 걸러낸다.
 MD_KEY = re.compile(r"(?<![\w.@\\])@(\w[\w:.#$%&+?<>~/-]*)")
 MD_TRAILING = ":.#$%&+?<>~/-"
-DOI_IN_TEXT = re.compile(r"10\.\d+/[^\s\"<>]+")
+# XML CDATA 끝("]]>")은 DOI가 아니다. KCI는 DOI를 <![CDATA[...]]> 로 준다.
+DOI_IN_TEXT = re.compile(r"10\.\d+/(?:(?!\]\]>)[^\s\"<>])+")
 DOI_PREFIX = re.compile(r"^(https?://(dx\.)?doi\.org/|doi:)", re.I)
 XML_RECORD = re.compile(r"<record\b[^>]*>.*?</record>", re.S)
 MIN_QUOTE_WORDS = 3
