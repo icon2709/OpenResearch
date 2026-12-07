@@ -8,6 +8,9 @@
 문제마다 한 줄: PROBLEM <id> <사유>
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import hashlib
 import json
 import os

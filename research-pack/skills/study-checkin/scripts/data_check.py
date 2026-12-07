@@ -12,6 +12,9 @@ NOTE 로 시작하는 줄은 참고용이며 통과/실패에 넣지 않는다(�
 값은 출력하지 않는다(행 id만 최대 20개).
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import argparse
 import csv
 import io

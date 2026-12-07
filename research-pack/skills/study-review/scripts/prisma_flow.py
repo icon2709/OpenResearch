@@ -8,6 +8,9 @@ counts.json: identified(DB별 건수), duplicates_removed, screened, excluded_ti
 건수가 서로 맞지 않으면 그림을 만들지 않고 어긋난 단계를 알린다.
 종료 코드: 0 성공, 1 건수 불일치, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import argparse
 import json
 import sys

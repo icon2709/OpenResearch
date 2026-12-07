@@ -10,6 +10,9 @@ restore: 작업 폴더에 내용이 다른 같은 이름의 파일이 있으면 
          작업 폴더에 보관본에 없는 다른 원고(.tex/.md/.bib)가 있으면 other_manuscripts 로 알린다.
 종료 코드: 0 성공, 1 덮어쓰기 거부, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import argparse
 import datetime
 import hashlib

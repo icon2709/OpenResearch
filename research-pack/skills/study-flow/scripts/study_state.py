@@ -5,6 +5,9 @@
   study_state.py show <study>
   study_state.py advance <study> --done <n> --stage <m>
 """
+
+from __future__ import annotations
+
 import argparse
 import datetime
 import json

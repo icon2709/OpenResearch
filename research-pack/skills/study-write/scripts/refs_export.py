@@ -8,6 +8,9 @@ latex   : natbib용 thebibliography 블록 (\\bibitem[저자(연도)]{ref_id}).
 csljson : pandoc --citeproc 가 읽는 CSL-JSON 배열
 종료 코드: 0 성공, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import argparse
 import csv
 import io

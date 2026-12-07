@@ -1,5 +1,9 @@
+from __future__ import annotations
+
 import ast
+import os
 import re
+import subprocess
 import sys
 import unittest
 
@@ -36,6 +40,8 @@ class PackStructureTest(unittest.TestCase):
                 self.assertTrue(1 <= len(desc) <= 2048)
 
     def test_scripts_import_stdlib_only(self):
+        if not hasattr(sys, "stdlib_module_names"):
+            self.skipTest("python 3.10 이상에서만 표준 모듈 목록을 알 수 있음")
         allowed = set(sys.stdlib_module_names)
         for d in skill_dirs():
             for py in (d / "scripts").glob("*.py") if (d / "scripts").is_dir() else []:
@@ -49,6 +55,20 @@ class PackStructureTest(unittest.TestCase):
                     for n in names:
                         with self.subTest(script=str(py), module=n):
                             self.assertIn(n.split(".")[0], allowed)
+
+    def test_scripts_start_on_app_python(self):
+        # 앱 실행기는 PATH=/usr/bin:/bin 으로 띄워 맥 기본 python3(3.9)가 잡힌다
+        app_python = "/usr/bin/python3"
+        if not os.path.exists(app_python):
+            self.skipTest("맥 기본 python3 없음")
+        for d in skill_dirs():
+            for py in sorted((d / "scripts").glob("*.py")) if (d / "scripts").is_dir() else []:
+                with self.subTest(script=py.name):
+                    r = subprocess.run([app_python, "-B", str(py), "--help"], capture_output=True, text=True,
+                                       env={"PATH": "/usr/bin:/bin"})
+                    # --help 를 받지 않는 스크립트는 사용법을 알리고 2로 끝난다. 파이썬 오류만 아니면 된다.
+                    self.assertIn(r.returncode, (0, 2), r.stderr[-500:])
+                    self.assertNotIn("Traceback", r.stderr)
 
     def test_each_skill_within_upload_limits(self):
         for d in skill_dirs():

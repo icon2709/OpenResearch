@@ -9,6 +9,9 @@
 출력: {"records": [...], "removed": N, "by_source": {DB: 입력 건수}}. 합쳐진 항목은 sources 목록을 가진다.
 종료 코드: 0 성공, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import json
 import re
 import sys

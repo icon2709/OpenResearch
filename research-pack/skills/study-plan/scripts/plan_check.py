@@ -6,6 +6,9 @@
 문제마다 한 줄: MISSING <제목> / UNFILLED <제목> / NO_BASIS <제목>
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import re
 import sys
 from pathlib import Path

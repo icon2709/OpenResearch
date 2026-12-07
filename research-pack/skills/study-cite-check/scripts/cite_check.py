@@ -7,6 +7,9 @@
 코드: NO_CITATIONS, UNKNOWN_REF, DUP_REF, NO_RAW, MISMATCH, NO_EVIDENCE, QUOTE_NOT_FOUND
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
+
+from __future__ import annotations
+
 import csv
 import html
 import io

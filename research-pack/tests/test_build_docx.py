@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import html
 import json
 import re
@@ -37,9 +39,33 @@ class BuildDocxTest(unittest.TestCase):
         self.assertFalse(any(a.startswith("--csl") for a in no_bib))
 
     def test_pandoc_missing_exits_3_with_install_hint(self):
-        r = run("study-write", "build_docx", self.md, "--out", self.tmp / "o.docx", env={"PATH": ""})
+        r = run("study-write", "build_docx", self.md, "--out", self.tmp / "o.docx",
+                env={"PATH": "", "RESEARCH_PACK_TOOL_DIRS": ""})
         self.assertEqual(r.returncode, 3)
         self.assertIn("pandoc", r.stderr)
+
+    def test_find_tool_looks_outside_path(self):
+        # 앱은 PATH=/usr/bin:/bin 으로 띄우므로 brew 로 깐 pandoc 이 PATH 에 없다
+        tools = self.tmp / "bin"
+        tools.mkdir()
+        fake = tools / "pandoc"
+        fake.write_text("#!/bin/sh\n", encoding="utf-8")
+        fake.chmod(0o755)
+        self.assertEqual(m.find_tool("pandoc", path="", extra_dirs=[str(tools)]), str(fake))
+        self.assertIsNone(m.find_tool("pandoc", path="", extra_dirs=[str(self.tmp / "none")]))
+
+    def test_tool_dirs_env_overrides_defaults(self):
+        self.assertEqual(m.tool_dirs({"RESEARCH_PACK_TOOL_DIRS": "/a:/b"}), ["/a", "/b"])
+        self.assertEqual(m.tool_dirs({"RESEARCH_PACK_TOOL_DIRS": ""}), [])
+        self.assertIn("/opt/homebrew/bin", m.tool_dirs({}))
+
+    @unittest.skipUnless(any(Path(d, "pandoc").exists() for d in ("/opt/homebrew/bin", "/usr/local/bin")),
+                         "brew 기본 위치에 pandoc 없음")
+    def test_builds_with_app_path(self):
+        out = self.tmp / "o.docx"
+        r = run("study-write", "build_docx", self.md, "--out", out, env={"PATH": "/usr/bin:/bin"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(out.is_file())
 
     def test_missing_input_exits_2(self):
         r = run("study-write", "build_docx", self.tmp / "none.md", "--out", self.tmp / "o.docx")

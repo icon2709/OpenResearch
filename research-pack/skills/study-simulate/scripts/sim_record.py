@@ -7,6 +7,9 @@
 가정표 열: name,value,basis,ref_id,note
   basis 는 '추정' 또는 '문헌'. '문헌'이면 ref_id(20-refs.csv의 ref_id)가 필요하다.
 """
+
+from __future__ import annotations
+
 import argparse
 import csv
 import datetime

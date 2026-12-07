@@ -9,6 +9,9 @@
 결과: skills/study-write/assets/journals/kjpe/reference.docx
 단위: 글자 크기는 반 포인트(10pt = 20), 줄 간격은 240분의 1(150% = 360), 길이는 1/20pt(twip).
 """
+
+from __future__ import annotations
+
 import io
 import re
 import subprocess

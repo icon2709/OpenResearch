@@ -8,6 +8,9 @@
 요청 주소: 환경 변수 KCI_API_BASE (기본값은 DEFAULT_BASE).
 종료 코드: 0 성공, 2 입력 오류, 3 인증키 없음, 4 KCI 서버·응답 오류.
 """
+
+from __future__ import annotations
+
 import argparse
 import http.client
 import json

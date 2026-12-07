@@ -8,6 +8,9 @@
   sim            → simulated 만 허용
   data, results  → real 만 허용
 """
+
+from __future__ import annotations
+
 import argparse
 import datetime
 import json
