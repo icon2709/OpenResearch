@@ -1289,8 +1289,8 @@ async fn fetch_app_manifest<T: serde::de::DeserializeOwned>(
 pub async fn apply_now() -> Result<()> {
     if opted_out() {
         return Err(anyhow!(
-            "Updates are switched off for this install (ORX_NO_UPDATE_CHECK / \
-             OPENRESEARCH_CLI_DISABLE_UPDATE)."
+            "PreLab does not update itself from OpenResearch releases. Rebuild PreLab from its \
+             source to update."
         ));
     }
     let out = tokio::time::timeout(APPLY_NOW_TIMEOUT, updater_command()?.output())
@@ -1366,7 +1366,9 @@ const WARNING_LABEL: &str = "Warning:";
 /// warning is shown and no background refresh runs — the one escape hatch for
 /// anyone who can't tolerate the extra stderr line (including CI).
 fn opted_out() -> bool {
-    std::env::var_os("ORX_NO_UPDATE_CHECK").is_some()
+    // PreLab: never fetch or install upstream OpenResearch releases.
+    !crate::brand::SELF_UPDATE
+        || std::env::var_os("ORX_NO_UPDATE_CHECK").is_some()
         // The generic convention honored by update-notifier and friends.
         || std::env::var_os("NO_UPDATE_NOTIFIER").is_some()
         // cargo-dist's own "don't manage updates for this install" switch; the

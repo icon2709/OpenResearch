@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>OpenResearch</string>
+  <string>PreLab</string>
   <key>CFBundleDisplayName</key>
-  <string>OpenResearch</string>
+  <string>PreLab</string>
   <key>CFBundleIdentifier</key>
-  <string>org.alphaxiv.openresearch</string>
+  <string>kr.prelab.app</string>
   <key>CFBundleExecutable</key>
-  <string>OpenResearch</string>
+  <string>PreLab</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundlePackageType</key>

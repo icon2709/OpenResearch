@@ -740,7 +740,7 @@ async fn handshake(client: &CodexClient) -> Result<()> {
         json!({
             "clientInfo": {
                 "name": "orx",
-                "title": "OpenResearch",
+                "title": crate::brand::APP_NAME,
                 "version": env!("CARGO_PKG_VERSION"),
             },
             // Unconditional: `turn/start.collaborationMode` (the plan-mode mask,

@@ -9,6 +9,7 @@
 //! error's `Display` to stderr and exits 1 — matching the TS
 //! `main().catch(err => { console.error(err.message); process.exit(1) })`.
 
+mod brand;
 mod browser;
 mod editors;
 // DTOs faithfully mirror every API wire field; not all are read by the CLI yet.
@@ -1200,9 +1201,9 @@ fn show_error_dialog(message: &str) {
     for (program, args) in [
         (
             "zenity",
-            &["--error", "--no-markup", "--title=OpenResearch", "--text"][..],
+            &["--error", "--no-markup", "--title=PreLab", "--text"][..],
         ),
-        ("kdialog", &["--title", "OpenResearch", "--error"][..]),
+        ("kdialog", &["--title", "PreLab", "--error"][..]),
     ] {
         let mut dialog = std::process::Command::new(program);
         dialog.args(args).arg(message);
