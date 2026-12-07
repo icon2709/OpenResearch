@@ -64,12 +64,13 @@ const ENTRIES = [
     file("study/STATE.md"),
     file("study/40-plan.md"),
     file("study/40-plan.docx"),
+    file("study/40-plan.pdf"),
     file("study/43-consent.md"),
     file("study/50-log.md"),
     dir("study/refs", [file("study/refs/notes.md")]),
     dir("study/sim", [
       dir("study/sim/test-run", [
-        dir("study/sim/test-run/results", [file("study/sim/test-run/results/results.md"), file("study/sim/test-run/results/results.docx")]),
+        dir("study/sim/test-run/results", [file("study/sim/test-run/results/results.md"), file("study/sim/test-run/results/results.docx"), file("study/sim/test-run/results/results.pdf")]),
         dir("study/sim/test-run/paper", [file("study/sim/test-run/paper/paper.md"), file("study/sim/test-run/paper/paper.docx")]),
       ]),
     ]),
@@ -77,23 +78,24 @@ const ENTRIES = [
       file("study/review/paper.md"),
       file("study/review/protocol.md"),
       file("study/review/review.docx"),
+      file("study/review/review.pdf"),
       dir("study/review/search", [file("study/review/search/x.md")]),
     ]),
   ]),
 ];
 
-test("lists study documents by stage with their Word file", () => {
+test("lists study documents by stage with their Word file and PDF", () => {
   const docs = studyDocuments(ENTRIES);
   assert.deepEqual(
-    docs.map((d) => [d.stage, d.path, d.docx, d.simulated]),
+    docs.map((d) => [d.stage, d.path, d.docx, d.pdf, d.simulated]),
     [
-      [4, "study/40-plan.md", "study/40-plan.docx", false],
-      [4, "study/43-consent.md", null, false],
-      [5, "study/50-log.md", null, false],
-      [6, "study/sim/test-run/results/results.md", "study/sim/test-run/results/results.docx", true],
-      [7, "study/sim/test-run/paper/paper.md", "study/sim/test-run/paper/paper.docx", true],
-      [8, "study/review/paper.md", "study/review/review.docx", false],
-      [8, "study/review/protocol.md", null, false],
+      [4, "study/40-plan.md", "study/40-plan.docx", "study/40-plan.pdf", false],
+      [4, "study/43-consent.md", null, null, false],
+      [5, "study/50-log.md", null, null, false],
+      [6, "study/sim/test-run/results/results.md", "study/sim/test-run/results/results.docx", "study/sim/test-run/results/results.pdf", true],
+      [7, "study/sim/test-run/paper/paper.md", "study/sim/test-run/paper/paper.docx", null, true],
+      [8, "study/review/paper.md", "study/review/review.docx", "study/review/review.pdf", false],
+      [8, "study/review/protocol.md", null, null, false],
     ],
   );
 });

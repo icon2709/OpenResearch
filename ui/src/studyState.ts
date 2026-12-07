@@ -24,8 +24,10 @@ export interface StudyDocument {
   stage: number;
   /** Markdown source, artifacts-relative. */
   path: string;
-  /** Word file made from it, or null. */
+  /** Word file made from it (opens in Word or Hangul), or null. */
   docx: string | null;
+  /** PDF made from it, or null. */
+  pdf: string | null;
   /** Lives under `study/sim/`: simulated or test data, not study results. */
   simulated: boolean;
 }
@@ -89,18 +91,21 @@ function stageOf(path: string): number | null {
   return null;
 }
 
-function wordFileFor(md: ArtifactEntry, siblings: ArtifactEntry[]): string | null {
-  const docx = siblings.filter((e) => !e.isDir && e.name.toLowerCase().endsWith(".docx"));
-  const stem = md.path.replace(/\.md$/i, "");
-  const same = docx.find((e) => e.path.replace(/\.docx$/i, "") === stem);
+/** The file of type `ext` (".docx", ".pdf") made from `md`: the one with the
+ * same name, or else a folder's single such file when no document shares its
+ * name, which belongs to the folder's only document or else to its paper
+ * (review/paper.md and review/review.docx). */
+function companionFor(md: ArtifactEntry, siblings: ArtifactEntry[], ext: string): string | null {
+  const strip = (path: string, suffix: string) =>
+    path.toLowerCase().endsWith(suffix) ? path.slice(0, -suffix.length) : path;
+  const made = siblings.filter((e) => !e.isDir && e.name.toLowerCase().endsWith(ext));
+  const stem = strip(md.path, ".md");
+  const same = made.find((e) => strip(e.path, ext) === stem);
   if (same) return same.path;
-  // A folder's one Word file, when no document shares its name, belongs to
-  // the folder's only document or else to its paper (review/paper.md and
-  // review/review.docx).
-  if (docx.length !== 1) return null;
+  if (made.length !== 1) return null;
   const mds = siblings.filter((e) => !e.isDir && /\.md$/i.test(e.name) && e.path !== STUDY_STATE_PATH);
-  if (mds.some((e) => e.path.replace(/\.md$/i, "") === docx[0].path.replace(/\.docx$/i, ""))) return null;
-  if (mds.length === 1 || md.name.toLowerCase() === "paper.md") return docx[0].path;
+  if (mds.some((e) => strip(e.path, ".md") === strip(made[0].path, ext))) return null;
+  if (mds.length === 1 || md.name.toLowerCase() === "paper.md") return made[0].path;
   return null;
 }
 
@@ -119,7 +124,8 @@ export function studyDocuments(entries: ArtifactEntry[]): StudyDocument[] {
       docs.push({
         stage,
         path: e.path,
-        docx: wordFileFor(e, list),
+        docx: companionFor(e, list, ".docx"),
+        pdf: companionFor(e, list, ".pdf"),
         simulated: e.path.startsWith("study/sim/"),
       });
     }

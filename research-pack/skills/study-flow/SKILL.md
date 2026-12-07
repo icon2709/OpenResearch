@@ -32,10 +32,10 @@ python3 <skills>/study-flow/scripts/study_state.py show <study>
 | 단계 | 하는 일 | 스킬 | 남는 기록 |
 |---|---|---|---|
 | 0. 접수 | 연구 질문, 가설, 대상, 변수, 제약을 정리한다 | 이 스킬 | `study/00-brief.md` |
-| 1. 사전 시뮬레이션 | 가정을 세우고 코드로 돌린다 | `study-simulate` | 실험 노드(기준), `study/sim/` |
+| 1. 사전 시뮬레이션 | 가정을 세우고 G*Power 방식 계산과 시뮬레이션을 돌린다 | `study-simulate` | 실험 노드(기준), `study/sim/` |
 | 2. 문헌 조사 | 해외는 `orx-lit-review`, 국내는 `study-kr-search` | 두 스킬 + `study-cite-check` | `study/20-refs.csv`, `study/20-evidence.csv`, `study/refs/raw/` |
-| 3. 재시뮬레이션 | 문헌 값으로 가정을 바꿔 다시 돌린다 | `study-simulate` | 실험 노드(자식), `study/sim/` |
-| 4. 연구계획 | 설계와 계획을 문서로 만든다 | `study-plan` | `study/40-plan.md`, 워드 파일 |
+| 3. 재시뮬레이션 | 문헌 값으로 가정을 바꿔 G*Power 방식 계산과 시뮬레이션을 다시 돌린다 | `study-simulate` | 실험 노드(자식), `study/sim/` |
+| 4. 연구계획 | 설계와 계획을 문서로 만든다 | `study-plan` | `study/40-plan.md`, 워드·PDF 파일 |
 | 5. 진행 점검 | 중간 데이터와 메모를 계획과 대조한다 | `study-checkin` | `study/50-log.md`, `study/data/` |
 | 6. 최종 분석 | 실제 데이터로 분석한다 | 이 스킬 | 실험 노드, `study/results/` |
 | 7. 논문 작성 | 템플릿에 맞춰 원고를 쓴다 | `study-write` | `study/paper/` |
@@ -49,6 +49,26 @@ python3 <skills>/study-flow/scripts/study_state.py advance <study> --done <끝�
 
 단계는 건너뛸 수 있다. 예를 들어 질적 연구는 시뮬레이션을 건너뛴다. 건너뛸 때는 건너뛴 사유를
 `STATE.md`의 `## 열린 질문`에 적는다. 리뷰 논문만 쓰는 프로젝트는 0단계 다음 바로 8단계로 간다.
+
+## 표본 수 계산 (1·3단계)
+
+표본 수는 두 가지로 구한다. 먼저 심사에서 요구하는 G*Power 방식 계산
+(`python3 <skills>/study-simulate/scripts/power_calc.py`), 그다음 이 설계의 조건을 그대로 넣은 시뮬레이션이다.
+자세한 방법은 `study-simulate`에 있다. 두 수치와 차이의 이유를 사용자에게 함께 보고한다.
+
+## 문서 파일 (모든 단계)
+
+사용자가 읽을 문서(`40-plan.md`, 동의서, 결과 보고, 원고, 리뷰 논문)를 만들거나 고치면 같은 폴더에
+같은 이름의 워드 파일과 PDF를 다시 만든다. 앱은 PDF를 보여 주고 내려받게 하며, 편집은 워드 파일로 한다
+(워드와 한글 모두 연다).
+
+```sh
+python3 <skills>/study-write/scripts/build_docx.py <문서.md> --out <문서.docx> [--bibliography <refs.json>]
+python3 <skills>/study-write/scripts/build_pdf.py <문서.md> --out <문서.pdf> [--bibliography <refs.json>]
+```
+
+`study/sim/` 아래 문서의 PDF에는 "시뮬레이션 자료" 표시가 자동으로 붙는다. 마크다운이 원본이다.
+워드에서 고친 내용은 마크다운에 옮긴 뒤 두 파일을 다시 만든다.
 
 ## 0단계: 접수
 

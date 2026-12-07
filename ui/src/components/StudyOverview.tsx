@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, FileText } from "lucide-react";
-import { openArtifactInDefaultApp, type ArtifactEntry } from "../api";
+import { ChevronRight, Download, FileText } from "lucide-react";
+import { artifactUrl, type ArtifactEntry } from "../api";
 import { m } from "../paraglide/messages.js";
 import { getArtifactFileTextQuery } from "../queries/files";
 import {
@@ -12,7 +12,7 @@ import {
   type StudySection,
   type StudyState,
 } from "../studyState";
-import { Badge, Button, showAlert } from "./ui";
+import { Badge, Button, ButtonLink } from "./ui";
 import { cn } from "./ui/cn";
 
 const STAGE_NAMES = [
@@ -104,16 +104,14 @@ function SectionList({ section }: { section: StudySection }) {
   );
 }
 
+const baseName = (path: string) => path.split("/").pop() ?? path;
+
+/** One document: its title, then view (the PDF when there is one), download
+ * the PDF, and download the Word file to edit in Word or Hangul. */
 function DocumentRow({ projectId, doc, onView }: { projectId: string; doc: StudyDocument; onView: (path: string) => void }) {
   const text = useQuery(getArtifactFileTextQuery(projectId, doc.path));
-  const fileName = doc.path.split("/").pop() ?? doc.path;
+  const fileName = baseName(doc.path);
   const title = text.data && !text.data.binary ? documentTitle(text.data.content, fileName) : fileName;
-  const openWord = () => {
-    if (!doc.docx) return;
-    openArtifactInDefaultApp(projectId, doc.docx).catch((error: unknown) =>
-      showAlert(error instanceof Error ? error.message : String(error), "error"),
-    );
-  };
   return (
     <li className="study-doc flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-b-border-variant py-3 last:border-b-0">
       <FileText size={18} strokeWidth={1.6} className="shrink-0 text-muted" />
@@ -128,13 +126,32 @@ function DocumentRow({ projectId, doc, onView }: { projectId: string; doc: Study
         </div>
         <div className="truncate font-mono text-xs text-muted" dir="ltr">{doc.path}</div>
       </div>
-      <div className="ms-auto flex shrink-0 items-center gap-1.5">
+      <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
         {doc.docx && (
-          <Button size="small" variant="ghost" className="text-primary" onClick={openWord}>
-            {m.study_open_word()}
-          </Button>
+          <ButtonLink
+            size="small"
+            variant="ghost"
+            className="text-subtext no-underline"
+            href={artifactUrl(projectId, doc.docx)}
+            download={baseName(doc.docx)}
+            title={m.study_download_edit_hint()}
+          >
+            {m.study_download_edit()}
+          </ButtonLink>
         )}
-        <Button size="small" onClick={() => onView(doc.path)}>{m.study_open()}</Button>
+        {doc.pdf && (
+          <ButtonLink
+            size="small"
+            variant="ghost"
+            className="text-primary no-underline"
+            href={artifactUrl(projectId, doc.pdf)}
+            download={baseName(doc.pdf)}
+          >
+            <Download size={14} aria-hidden="true" />
+            {m.study_download_pdf()}
+          </ButtonLink>
+        )}
+        <Button size="small" onClick={() => onView(doc.pdf ?? doc.path)}>{m.study_open()}</Button>
       </div>
     </li>
   );

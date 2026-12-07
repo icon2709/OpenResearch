@@ -3,7 +3,10 @@
 
   plan_check.py <plan.md>
 
-문제마다 한 줄: MISSING <제목> / UNFILLED <제목> / NO_BASIS <제목>
+문제마다 한 줄: MISSING <제목> / UNFILLED <제목> / NO_BASIS <제목> / NO_GPOWER <제목>
+
+시뮬레이션으로 표본 수를 정했으면(`실험:`) 심사에서 흔히 요구하는 G*Power 방식 계산도 함께 적는다:
+`G*Power 방식: <gpower.json 위치>` 또는 맞는 식이 없을 때 `G*Power 해당 없음: <사유>`.
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류.
 """
 
@@ -27,6 +30,8 @@ REQUIRED = [
 PLACEHOLDER = "(작성 필요)"
 SAMPLE = "## 표본 수와 근거"
 SAMPLE_BASIS = re.compile(r"(실험:\s*\S+|시뮬레이션 없음:\s*\S+)")
+SIMULATED = re.compile(r"실험:\s*\S+")
+GPOWER = re.compile(r"G\\?\*Power (방식|해당 없음):\s*\S+")  # 마크다운에서는 G\*Power 로 쓴다
 
 
 def sections(text: str) -> dict[str, str]:
@@ -61,6 +66,9 @@ def main(argv=None):
             problems.append(f"UNFILLED {heading}")
         elif heading == SAMPLE and not SAMPLE_BASIS.search(found[heading]):
             problems.append(f"NO_BASIS {heading} — '실험: <expId>' 또는 '시뮬레이션 없음: <사유>'가 필요합니다")
+        elif heading == SAMPLE and SIMULATED.search(found[heading]) and not GPOWER.search(found[heading]):
+            problems.append(f"NO_GPOWER {heading} — 'G*Power 방식: <gpower.json 위치>' 또는 "
+                            "'G*Power 해당 없음: <사유>'가 필요합니다")
     for line in problems:
         print(line)
     if problems:
