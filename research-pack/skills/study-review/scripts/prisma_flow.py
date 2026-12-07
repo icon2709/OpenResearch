@@ -114,16 +114,19 @@ def render(c: dict, lang: str) -> str:
     parts, y = [], 20
     lx, rx, w = 20, 380, 320
     for i, lines in enumerate(left):
-        svg, h = box(lx, y, w, lines)
+        svg, lh = box(lx, y, w, lines)
         parts.append(svg)
+        row_h = lh
         if i < len(right):
             rsvg, rh = box(rx, y, w, right[i])
             parts.append(rsvg)
-            parts.append(f'<line x1="{lx + w}" y1="{y + h // 2}" x2="{rx}" y2="{y + h // 2}" stroke="#333333"/>')
-            h = max(h, rh)
+            parts.append(f'<line x1="{lx + w}" y1="{y + lh // 2}" x2="{rx}" y2="{y + lh // 2}" stroke="#333333"/>')
+            row_h = max(lh, rh)
         if i < len(left) - 1:
-            parts.append(f'<line x1="{lx + w // 2}" y1="{y + h}" x2="{lx + w // 2}" y2="{y + h + 30}" stroke="#333333"/>')
-        y += h + 30
+            # From the bottom of this left box to the top of the next one, even
+            # when the box beside it is taller.
+            parts.append(f'<line x1="{lx + w // 2}" y1="{y + lh}" x2="{lx + w // 2}" y2="{y + row_h + 30}" stroke="#333333"/>')
+        y += row_h + 30
     height = y
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="720" height="{height}" '
             f'font-family="sans-serif" font-size="14">\n'

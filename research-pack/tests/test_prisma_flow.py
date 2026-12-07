@@ -66,6 +66,26 @@ class PrismaFlowTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("fulltext_sought", r.stderr)
 
+    def test_left_column_connectors_touch_both_boxes(self):
+        # The exclusion box beside "전문 검토" lists reasons, so it is taller than
+        # the left box. The arrow down must still start at the left box itself.
+        self.assertEqual(self.flow(COUNTS).returncode, 0)
+        root = ET.fromstring(self.out.read_text(encoding="utf-8"))
+        ns = "{http://www.w3.org/2000/svg}"
+        left = sorted(
+            (float(r.get("y")), float(r.get("height")))
+            for r in root.iter(ns + "rect")
+            if r.get("x") == "20"
+        )
+        self.assertEqual(len(left), 5)
+        vertical = {
+            (float(l.get("y1")), float(l.get("y2")))
+            for l in root.iter(ns + "line")
+            if l.get("x1") == l.get("x2")
+        }
+        for (y, h), (next_y, _) in zip(left, left[1:]):
+            self.assertIn((y + h, next_y), vertical, f"gap below box at y={y}")
+
     def test_english_labels(self):
         self.flow(COUNTS, "--lang", "en")
         self.assertIn("Records screened", self.out.read_text(encoding="utf-8"))
