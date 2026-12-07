@@ -243,9 +243,9 @@ export function taxonomyLabel(axis: Axis, key: string, korean: boolean): string 
 // ---------------------------------------------------------------- indexing
 
 /** Bump when the rules above change, so stored papers are read again.
- * Re-reading replaces each paper's stored page text with pdf.js output, which
- * drops OCR text added for scanned papers. Categories set by hand live in the
- * study details (see `paperCategories`) and are not affected. */
+ * Papers already read are re-classified from their stored text (see
+ * `pagesToIndex`), so OCR text added for scanned papers is kept. Categories set
+ * by hand live in the study details (see `paperCategories`). */
 export const RULES_VERSION = 2;
 
 export interface PaperMeta {
@@ -284,6 +284,21 @@ export function buildMeta(rawFileName: string, pages: string[]): PaperMeta {
     material: isMaterial(fileName),
     rules: RULES_VERSION,
   };
+}
+
+/** The page texts to classify a paper from. A paper that has been read keeps
+ * its stored text (which may include OCR of a scanned PDF); the PDF is read
+ * again only when there is no stored text with any words in it. */
+export async function pagesToIndex(
+  paper: { indexed?: boolean },
+  readStored: () => Promise<string[] | null>,
+  readPdf: () => Promise<string[]>,
+): Promise<string[]> {
+  if (paper.indexed) {
+    const stored = await readStored().catch(() => null);
+    if (stored?.some((page) => page.trim())) return stored;
+  }
+  return readPdf();
 }
 
 /** Split text into plain and matched parts for highlighting, using the same

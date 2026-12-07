@@ -2359,4 +2359,8 @@ export const indexLibraryPaper = (
     body: JSON.stringify({ pages, meta }),
   }).then((r) => json<{ paper: LibraryPaper }>(r)).then((r) => tidyPaper(r.paper));
 
+/** Stored page texts of a paper, or null when it hasn't been read yet. */
+export const libraryPaperText = (id: string) =>
+  get<{ pages: string[] | null }>(`/api/library/papers/${encodeURIComponent(id)}/text`).then((r) => r.pages);
+
 export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;

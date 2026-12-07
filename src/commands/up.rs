@@ -515,6 +515,7 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/library/search", post(library_search))
         .route("/api/library/papers/{id}/file", get(library_paper_file))
         .route("/api/library/papers/{id}/index", post(library_index))
+        .route("/api/library/papers/{id}/text", get(library_text))
         .route("/api/git/install", post(install_git))
         .route("/api/projects", get(list_projects).post(create_project))
         .route(
@@ -1479,6 +1480,15 @@ async fn library_index(Path(id): Path<String>, Json(body): Json<LibraryIndexBody
             .set_index(&id, body.pages, body.meta)
             .map_err(|_| not_found("paper"))?;
         Ok(Json(json!({ "paper": paper })))
+    })
+    .await
+}
+
+/// Stored page texts (`null` when the paper hasn't been read yet).
+async fn library_text(Path(id): Path<String>) -> ApiResult {
+    blocking_api(move || {
+        let pages = paper_library().pages(&id).map_err(|_| not_found("paper"))?;
+        Ok(Json(json!({ "pages": pages })))
     })
     .await
 }

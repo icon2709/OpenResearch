@@ -16,6 +16,7 @@ import {
   languageOf,
   parseFileName,
   paperCategories,
+  pagesToIndex,
   taxonomyLabel,
 } from "../src/library.ts";
 
@@ -231,4 +232,21 @@ test("Russian current, TENS/microcurrent and general electrotherapy are EMS type
   assert.equal(taxonomyLabel("ems_tech", "general_es", true), "전기자극 일반");
   assert.ok(classify("러시안전류의 적용이 넙다리네갈래근의 토크와 피로에 미치는 영향", "").ems_tech.includes("medium_freq"));
   assert.ok(classify("지연성 근육통에 대한 경피신경 전기자극과 미세전류 신경근 자극", "").ems_tech.includes("tens_micro"));
+});
+
+test("re-classifying a paper reuses its stored text (OCR included) instead of re-reading the PDF", async () => {
+  const calls = [];
+  const stored = async () => { calls.push("stored"); return ["OCR 글자 1쪽", "OCR 글자 2쪽"]; };
+  const pdf = async () => { calls.push("pdf"); return ["pdf.js 글자"]; };
+  assert.deepEqual(await pagesToIndex({ indexed: true }, stored, pdf), ["OCR 글자 1쪽", "OCR 글자 2쪽"]);
+  assert.deepEqual(calls, ["stored"]);
+});
+
+test("a paper is read from its PDF when it has no stored text worth keeping", async () => {
+  const pdf = async () => ["pdf.js 글자"];
+  assert.deepEqual(await pagesToIndex({ indexed: false }, async () => ["old"], pdf), ["pdf.js 글자"]);
+  assert.deepEqual(await pagesToIndex({ indexed: true }, async () => null, pdf), ["pdf.js 글자"]);
+  assert.deepEqual(await pagesToIndex({ indexed: true }, async () => ["", " "], pdf), ["pdf.js 글자"]);
+  const failing = async () => { throw new Error("offline"); };
+  assert.deepEqual(await pagesToIndex({ indexed: true }, failing, pdf), ["pdf.js 글자"]);
 });

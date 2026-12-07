@@ -1,8 +1,8 @@
 // Reads the text of library papers in the background, one at a time, and
 // stores it with the details worked out from it. Module-level, so leaving the
 // library screen doesn't stop a long first pass.
-import { indexLibraryPaper, libraryPaperUrl, type LibraryPaper } from "./api";
-import { buildMeta, RULES_VERSION, tidyPageText } from "./library";
+import { indexLibraryPaper, libraryPaperText, libraryPaperUrl, type LibraryPaper } from "./api";
+import { buildMeta, pagesToIndex, RULES_VERSION, tidyPageText } from "./library";
 
 export interface IndexProgress {
   running: boolean;
@@ -53,7 +53,13 @@ async function run() {
     const paper = queue.shift()!;
     let pages: string[] = [];
     try {
-      pages = (await readPdfPages(libraryPaperUrl(paper.id))).map(tidyPageText);
+      // Already-read papers keep their stored text (OCR of scans included);
+      // only papers without any are read from the PDF.
+      pages = await pagesToIndex(
+        paper,
+        () => libraryPaperText(paper.id),
+        async () => (await readPdfPages(libraryPaperUrl(paper.id))).map(tidyPageText),
+      );
     } catch {
       update({ unreadable: [...progress.unreadable, paper.fileName] });
     }

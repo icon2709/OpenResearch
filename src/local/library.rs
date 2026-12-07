@@ -259,6 +259,24 @@ impl Library {
         Ok(report)
     }
 
+    /// A paper's stored page texts, or `None` when it has none yet. The
+    /// dashboard re-classifies from these, so text added outside pdf.js (OCR
+    /// of scanned papers) survives a rules change.
+    pub fn pages(&self, id: &str) -> Result<Option<Vec<String>>> {
+        if !is_paper_id(id) {
+            return Err(anyhow!("not a paper id"));
+        }
+        match std::fs::read(self.text_path(id)) {
+            Ok(bytes) => {
+                let text: PageText = serde_json::from_slice(&bytes)
+                    .map_err(|e| anyhow!("stored text is unreadable: {e}"))?;
+                Ok(Some(text.pages))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(anyhow!("cannot read stored text: {e}")),
+        }
+    }
+
     /// Store the page texts and metadata the dashboard worked out for a paper.
     pub fn set_index(&self, id: &str, pages: Vec<String>, mut meta: PaperMeta) -> Result<Paper> {
         if !is_paper_id(id) {
@@ -752,6 +770,25 @@ mod tests {
             .unwrap();
         assert_eq!(hits.len(), 1);
         assert!(hits[0].snippets.is_empty());
+    }
+
+    #[test]
+    fn stored_page_text_is_read_back_and_missing_text_is_none() {
+        let (lib, older, _) = indexed_library();
+        let pages = lib.pages(&older).unwrap().unwrap();
+        assert_eq!(pages.len(), 2);
+        assert!(pages[1].contains("12%"));
+        let src = temp("unread");
+        std::fs::write(src.join("2020_unread.pdf"), pdf("3")).unwrap();
+        lib.import(&src).unwrap();
+        let unread = lib
+            .list()
+            .unwrap()
+            .into_iter()
+            .find(|p| p.file_name.contains("unread"))
+            .unwrap();
+        assert_eq!(lib.pages(&unread.id).unwrap(), None);
+        assert!(lib.pages("../library").is_err());
     }
 
     #[test]
