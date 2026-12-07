@@ -15,6 +15,8 @@ import {
   isMaterial,
   languageOf,
   parseFileName,
+  paperCategories,
+  taxonomyLabel,
 } from "../src/library.ts";
 
 test("file names give the year and a readable title", () => {
@@ -199,4 +201,34 @@ test("a paper card shows the study's size, schedule, EMS settings and conclusion
   assert.equal(cardFacts({ fields: { sample_size: f("30 (운동군 15명, 통제군 15명)") } }, true).sampleSize, "30");
   assert.equal(cardFacts({ fields: { sample_size: f("약 마흔 명") } }, true).sampleSize, undefined);
   assert.deepEqual(cardFacts(undefined, true), { sampleSize: undefined, schedule: [], protocol: [], finding: undefined });
+});
+
+test("categories set by hand in the study details are added to the ones the rules found", () => {
+  const paper = {
+    meta: { categories: { subject: ["athlete"], ems_tech: [], exercise_mode: [], outcome: ["strength"] } },
+    details: { categories: { ems_tech: ["local_ems", "low_frequency"], outcome: ["strength"] } },
+  };
+  const c = paperCategories(paper);
+  assert.deepEqual(c.ems_tech, ["local_ems", "low_frequency"]);
+  assert.deepEqual(c.outcome, ["strength"]);
+  assert.deepEqual(c.subject, ["athlete"]);
+  assert.deepEqual(paperCategories({ meta: paper.meta }).ems_tech, []);
+});
+
+test("hand-set categories that the library doesn't know are left out", () => {
+  const paper = {
+    meta: { categories: { subject: [], ems_tech: [], exercise_mode: [], outcome: [] } },
+    details: { categories: { ems_tech: ["wb_ems", "made_up"], colour: ["blue"] } },
+  };
+  const c = paperCategories(paper);
+  assert.deepEqual(c.ems_tech, ["wb_ems"]);
+  assert.equal("colour" in c, false);
+});
+
+test("Russian current, TENS/microcurrent and general electrotherapy are EMS types", () => {
+  assert.equal(taxonomyLabel("ems_tech", "medium_freq", true), "중주파·러시안 전류");
+  assert.equal(taxonomyLabel("ems_tech", "tens_micro", true), "TENS·미세전류");
+  assert.equal(taxonomyLabel("ems_tech", "general_es", true), "전기자극 일반");
+  assert.ok(classify("러시안전류의 적용이 넙다리네갈래근의 토크와 피로에 미치는 영향", "").ems_tech.includes("medium_freq"));
+  assert.ok(classify("지연성 근육통에 대한 경피신경 전기자극과 미세전류 신경근 자극", "").ems_tech.includes("tens_micro"));
 });

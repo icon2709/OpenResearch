@@ -86,6 +86,14 @@ class DetailsCheckTest(unittest.TestCase):
         codes = sorted(p.split()[0] for p in ld.check(d, self.pages))
         self.assertEqual(codes, ["NO_QUOTE", "UNKNOWN_FIELD"])
 
+    def test_hand_set_categories_need_a_known_axis_and_a_list_of_keys(self):
+        d = good_details()
+        d["categories"] = {"ems_tech": ["local_ems", "low_frequency"]}
+        self.assertEqual(ld.check(d, self.pages), [])
+        d["categories"] = {"colour": ["blue"], "ems_tech": "local_ems"}
+        codes = sorted(p.split()[0] + " " + p.split()[1] for p in ld.check(d, self.pages))
+        self.assertEqual(codes, ["BAD_CATEGORY categories.colour", "BAD_CATEGORY categories.ems_tech"])
+
     def test_spacing_and_letter_form_differences_are_ignored(self):
         d = good_details()
         d["fields"]["sample_size"]["quote"] = unicodedata.normalize("NFD", "중년여성  30명으로")

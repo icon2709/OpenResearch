@@ -21,6 +21,7 @@ import {
   expandQuery,
   findPhrase,
   highlightParts,
+  paperCategories,
   TAXONOMY,
   taxonomyLabel,
   type Axis,
@@ -135,7 +136,8 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of papers ?? []) {
-      for (const axis of AXES) for (const key of p.meta.categories[axis] ?? []) {
+      const categories = paperCategories(p);
+      for (const axis of AXES) for (const key of categories[axis]) {
         counts.set(`${axis}:${key}`, (counts.get(`${axis}:${key}`) ?? 0) + 1);
       }
     }
@@ -152,7 +154,7 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
       if (collection && !p.collections.includes(collection)) return false;
       if (kind === "papers" && p.meta.material) return false;
       if (kind === "materials" && !p.meta.material) return false;
-      if (category && !(p.meta.categories[axis] ?? []).includes(key)) return false;
+      if (category && !paperCategories(p)[axis].includes(key)) return false;
       if (onlyDetails && !p.details) return false;
       return true;
     });
@@ -445,7 +447,7 @@ function CardBlock({ label, children }: { label: string; children: ReactNode }) 
 }
 
 function categoryBadges(paper: LibraryPaper, axis: Axis, korean: boolean, accent = false) {
-  return (paper.meta.categories[axis] ?? []).slice(0, 4).map((key) => (
+  return paperCategories(paper)[axis].slice(0, 4).map((key) => (
     <Badge key={`${axis}:${key}`} size="small" variant={accent ? "neu-accent" : "neu"}>{taxonomyLabel(axis, key, korean)}</Badge>
   ));
 }
@@ -563,7 +565,8 @@ function PaperDetailPage({
 }) {
   const { paper } = opened;
   const terms = hit?.matched ?? [];
-  const categories = AXES.flatMap((axis) => (paper.meta.categories[axis] ?? []).map((key) => ({ axis, key })));
+  const paperCats = paperCategories(paper);
+  const categories = AXES.flatMap((axis) => paperCats[axis].map((key) => ({ axis, key })));
   return (
     <div className="library-view flex h-full min-h-0 bg-neu">
       <section className="flex w-[40%] min-w-96 shrink-0 flex-col">

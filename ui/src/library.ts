@@ -37,6 +37,9 @@ export const TAXONOMY: Record<Axis, TaxonomyItem[]> = {
     { key: "nmes", ko: "신경근 전기자극(NMES)", en: "NMES", synonyms: ["NMES", "neuromuscular electrical stimulation", "신경근 전기자극", "신경근전기자극"] },
     { key: "fes", ko: "기능적 전기자극(FES)", en: "FES", synonyms: ["FES", "functional electrical stimulation", "기능적 전기자극"] },
     { key: "low_frequency", ko: "저주파 자극", en: "Low-frequency stimulation", synonyms: ["저주파", "low frequency", "low-frequency"] },
+    { key: "medium_freq", ko: "중주파·러시안 전류", en: "Medium-frequency / Russian current", synonyms: ["러시안 전류", "러시안전류", "러시아 전류", "Russian current", "Russian electrical stimulation", "Russian stimulation", "중주파", "medium frequency", "medium-frequency"] },
+    { key: "tens_micro", ko: "TENS·미세전류", en: "TENS / microcurrent", synonyms: ["TENS", "transcutaneous electrical nerve stimulation", "경피신경 전기자극", "경피신경전기자극", "미세전류", "미세 전류", "microcurrent", "MENS"] },
+    { key: "general_es", ko: "전기자극 일반", en: "Electrotherapy in general", synonyms: ["electrotherapy", "electrical stimulation therapy", "전기치료", "전기자극치료", "의용전류", "의용 전류"] },
   ],
   exercise_mode: [
     { key: "resistance", ko: "저항운동", en: "Resistance training", synonyms: ["resistance training", "resistance exercise", "strength training", "weight training", "저항운동", "근력운동"] },
@@ -185,6 +188,24 @@ export function classify(title: string, openingText: string): Categories {
 
 const TAXONOMY_ITEMS = AXES.flatMap((axis) => TAXONOMY[axis]);
 
+/** A paper's categories: the ones the rules found in its text plus any set by
+ * hand in its study details (`details.categories`). Hand-set keys the library
+ * doesn't know are dropped. Kept apart from the rules' result so re-reading
+ * the PDF never loses them. */
+export function paperCategories(paper: {
+  meta: { categories: Partial<Categories> };
+  details?: { categories?: Partial<Record<string, string[]>> } | null;
+}): Categories {
+  const manual = paper.details?.categories ?? {};
+  const out = {} as Categories;
+  for (const axis of AXES) {
+    const known = new Set(TAXONOMY[axis].map((i) => i.key));
+    const keys = [...(paper.meta.categories[axis] ?? []), ...(manual[axis] ?? []).filter((k) => known.has(k))];
+    out[axis] = [...new Set(keys)];
+  }
+  return out;
+}
+
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
 /** Search words -> one group per word (a paper must match every group, any
@@ -221,7 +242,10 @@ export function taxonomyLabel(axis: Axis, key: string, korean: boolean): string 
 
 // ---------------------------------------------------------------- indexing
 
-/** Bump when the rules above change, so stored papers are read again. */
+/** Bump when the rules above change, so stored papers are read again.
+ * Re-reading replaces each paper's stored page text with pdf.js output, which
+ * drops OCR text added for scanned papers. Categories set by hand live in the
+ * study details (see `paperCategories`) and are not affected. */
 export const RULES_VERSION = 2;
 
 export interface PaperMeta {
@@ -330,6 +354,8 @@ export interface DetailResult {
 }
 
 export interface PaperDetails {
+  /** Categories set by hand, added to the ones the rules found. */
+  categories?: Partial<Record<Axis, string[]>>;
   made_by?: string;
   made_at?: string;
   checked_by_person?: boolean;

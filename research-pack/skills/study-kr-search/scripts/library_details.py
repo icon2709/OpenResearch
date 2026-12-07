@@ -11,7 +11,10 @@
 그 문장 안에도 있어야 한다. 논문에 없는 값은 적지 않는다(빈칸이 지어낸 값보다 낫다).
 
 문제마다 한 줄: <코드> <항목> <설명>
-코드: UNKNOWN_FIELD, NO_QUOTE, SHORT_QUOTE, BAD_PAGE, WRONG_PAGE, QUOTE_NOT_FOUND, VALUE_NOT_IN_QUOTE
+코드: UNKNOWN_FIELD, NO_QUOTE, SHORT_QUOTE, BAD_PAGE, WRONG_PAGE, QUOTE_NOT_FOUND, VALUE_NOT_IN_QUOTE, BAD_CATEGORY
+
+손으로 정한 분류는 "categories": {"ems_tech": ["local_ems"]} 처럼 적는다. 축은 subject·ems_tech·exercise_mode·outcome,
+키는 앱(ui/src/library.ts 의 TAXONOMY)에 있는 것만 화면에 보인다. 분류는 판단이라 근거 문장을 붙이지 않는다.
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류, 3 서재 없음.
 """
 
@@ -57,6 +60,10 @@ FIELDS = {
 RESULT_VALUES = ("before", "after", "change", "p")
 MIN_QUOTE = 6
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+# 손으로 정하는 분류의 축. 앱(ui/src/library.ts 의 AXES)과 같다.
+AXES = ("subject", "ems_tech", "exercise_mode", "outcome")
 
 
 def fail(code: int, message: str):
@@ -117,6 +124,15 @@ def check(details: dict, pages: list[str]) -> list[str]:
             problems.append(f"NO_QUOTE {key} value·page·quote 를 갖춘 객체여야 합니다")
             continue
         problems += check_quote(key, item, pages, [(key, item["value"])])
+    categories = details.get("categories") or {}
+    if not isinstance(categories, dict):
+        problems.append("BAD_CATEGORY categories 형식이 맞지 않습니다(객체여야 함)")
+        categories = {}
+    for axis, keys in categories.items():
+        if axis not in AXES:
+            problems.append(f"BAD_CATEGORY categories.{axis} 정해진 축이 아닙니다: {', '.join(AXES)}")
+        elif not isinstance(keys, list) or not all(isinstance(k, str) and k for k in keys):
+            problems.append(f"BAD_CATEGORY categories.{axis} 분류 키 목록이어야 합니다")
     for i, row in enumerate(details.get("results") or []):
         label = f"results[{i}]"
         if not isinstance(row, dict) or not row.get("measure"):
