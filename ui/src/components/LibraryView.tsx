@@ -1,6 +1,6 @@
 // 논문 서재: the researcher's own paper PDFs, organized and searchable.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, Calendar, ChevronRight, Download, FolderInput, Search, Users, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Calendar, Check, ChevronRight, Download, FolderInput, Search, Users, X } from "lucide-react";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   importLibraryFolder,
@@ -28,7 +28,7 @@ import {
 } from "../library";
 import { indexPapers, indexProgress, subscribeIndex } from "../libraryIndexer";
 import { MediaToolbarSlot } from "./mediaToolbar";
-import { Badge, Button, ButtonLink, IconButton, Input, LoadingRow, Spinner } from "./ui";
+import { Badge, Button, ButtonLink, Input, LoadingRow, Spinner } from "./ui";
 
 const PdfPreview = lazy(() => import("./PdfPreview"));
 
@@ -46,13 +46,50 @@ const AXIS_LABEL: Record<Axis, () => string> = {
 };
 
 const SELECT_CLASS =
-  "h-8 rounded-md border border-border bg-background px-2 text-sm text-text focus:border-text";
+  "h-8 rounded-lg border border-transparent bg-neu px-2.5 text-sm text-text shadow-neu-raised-sm focus:border-primary";
 
 function titleOf(paper: LibraryPaper) {
   return paper.meta.title || paper.fileName.replace(/\.pdf$/i, "");
 }
 
-export function LibraryView({ remote = false }: { remote?: boolean }) {
+/** 논문 서재 as a popup over PreLab: the rail button opens it, Esc or ✕ closes it. */
+export function LibraryPopup({ remote, onClose }: { remote: boolean; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Esc in a filled search box clears the box first.
+      if (event.target instanceof HTMLInputElement && event.target.value) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div
+      className="fixed inset-0 z-100 bg-modal-backdrop"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={m.library_title()}
+        className="absolute inset-x-6 top-10 bottom-6 overflow-hidden rounded-3xl bg-neu shadow-modal"
+      >
+        <LibraryView remote={remote} onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <Button variant="neu" className="size-10 rounded-full px-0" aria-label={m.library_close()} title={m.library_close()} onClick={onClose}>
+      <X size={16} />
+    </Button>
+  );
+}
+
+export function LibraryView({ remote = false, onClose }: { remote?: boolean; onClose?: () => void }) {
   const queryClient = useQueryClient();
   const korean = getLocale() === "ko";
   const list = useQuery({ queryKey: LIBRARY_KEY, queryFn: ({ signal }) => listLibrary(signal) });
@@ -162,7 +199,7 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
   }
 
   const importButton = !remote && (
-    <Button variant={papers?.length ? "default" : "primary"} onClick={() => void importFolder()} disabled={importing}>
+    <Button variant={papers?.length ? "neu" : "neu-primary"} className="h-10 rounded-xl px-4" onClick={() => void importFolder()} disabled={importing}>
       {importing ? <Spinner /> : <FolderInput size={14} />}
       {importing ? m.library_importing() : m.library_import()}
     </Button>
@@ -176,14 +213,15 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
         korean={korean}
         onOpen={(page, find) => setOpened({ paper: opened.paper, page, query: find })}
         onBack={() => setOpened(null)}
+        onClose={onClose}
       />
     );
   }
 
   const hasPapers = Boolean(papers && papers.length > 0);
   return (
-    <div className="library-view flex h-full min-h-0 flex-col bg-background">
-      <header className="shrink-0 border-b border-border px-6 pt-5 pb-4">
+    <div className="library-view flex h-full min-h-0 flex-col bg-neu">
+      <header className="shrink-0 px-6 pt-5 pb-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="min-w-0">
             <h1 className="m-0 flex items-center gap-2 text-2xl">
@@ -208,7 +246,7 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
                 <Input
                   type="search"
                   autoFocus
-                  className="h-10 w-full ps-9 text-base"
+                  className="h-11 w-full rounded-xl border-transparent bg-neu ps-9 text-base shadow-neu-inset"
                   placeholder={m.library_search_placeholder()}
                   aria-label={m.library_search_placeholder()}
                   value={text}
@@ -218,6 +256,7 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
               {importButton}
             </div>
           )}
+          {onClose && <CloseButton onClose={onClose} />}
         </div>
         {extraTerms.length > 0 && (
           <p className="mt-1.5 mb-0 text-xs leading-relaxed text-muted">
@@ -236,7 +275,7 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
         <div className="px-8"><EmptyLibrary importButton={importButton} /></div>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <nav className="w-60 shrink-0 overflow-y-auto border-e border-border px-3 py-4 text-sm" aria-label={m.library_title()}>
+          <nav className="w-60 shrink-0 overflow-y-auto px-4 py-3 text-sm" aria-label={m.library_title()}>
             <RailGroup label={m.library_collections()}>
               <RailItem label={m.library_all()} count={papers!.length} active={!collection} onClick={() => setCollection("")} />
               {collections.map(([name, count]) => (
@@ -270,13 +309,22 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
               <span className="me-2 text-base font-medium tabular-nums">
                 {search.isFetching && searching ? <Spinner /> : m.library_results({ count: String(shown.length) })}
               </span>
-              <label className="inline-flex items-center gap-1.5 text-sm text-subtext">
-                <input type="checkbox" checked={onlyDetails} onChange={(e) => setOnlyDetails(e.target.checked)} />
+              <Button
+                variant="neu"
+                size="small"
+                className="rounded-xl font-normal"
+                active={onlyDetails}
+                aria-pressed={onlyDetails}
+                onClick={() => setOnlyDetails(!onlyDetails)}
+              >
+                <span className={`flex size-4 items-center justify-center rounded-sm ${onlyDetails ? "shadow-neu-chip-inset" : "shadow-neu-chip"}`}>
+                  {onlyDetails && <Check size={11} strokeWidth={3} />}
+                </span>
                 {m.library_only_details()}
-                <span className="tabular-nums text-muted">({withDetails})</span>
-              </label>
+                <span className="tabular-nums text-subtext">({withDetails})</span>
+              </Button>
               {filtered && (
-                <Button size="small" variant="ghost" onClick={clearFilters}>
+                <Button size="small" variant="neu" className="rounded-xl font-normal" onClick={clearFilters}>
                   <X size={12} /> {m.library_clear()}
                 </Button>
               )}
@@ -293,11 +341,11 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
                 </select>
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10">
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-10">
               {shown.length === 0 ? (
                 <p className="mt-6 text-subtext">{m.library_no_results()}</p>
               ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-3">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(20rem,1fr))] gap-5 pt-1">
                   {shown.map((paper) => (
                     <PaperCard
                       key={paper.id}
@@ -323,8 +371,8 @@ export function LibraryView({ remote = false }: { remote?: boolean }) {
 function RailGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="mb-4">
-      <div className="mb-1 px-2 text-xs font-medium text-muted">{label}</div>
-      <div className="flex flex-col">{children}</div>
+      <div className="mb-1.5 px-2.5 text-xs font-medium text-subtext">{label}</div>
+      <div className="flex flex-col gap-0.5">{children}</div>
     </div>
   );
 }
@@ -334,11 +382,11 @@ function RailItem({ label, count, active, onClick }: { label: string; count: num
     <button
       type="button"
       aria-pressed={active}
-      className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-start ${active ? "bg-primary-subtle font-medium text-primary" : "text-text [&:hover]:bg-surface"}`}
+      className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-start transition-shadow duration-150 ${active ? "font-medium text-primary shadow-neu-inset" : "text-text [&:hover]:shadow-neu-raised-sm"}`}
       onClick={onClick}
     >
       <span className="min-w-0 truncate">{label}</span>
-      <span className={`shrink-0 text-xs tabular-nums ${active ? "text-primary" : "text-muted"}`}>{count}</span>
+      <span className={`shrink-0 text-xs tabular-nums ${active ? "text-primary" : "text-subtext"}`}>{count}</span>
     </button>
   );
 }
@@ -356,7 +404,7 @@ function EmptyLibrary({ importButton }: { importButton: ReactNode }) {
 
 function ImportNotice({ report, onClose }: { report: LibraryImportReport; onClose: () => void }) {
   return (
-    <div className="mt-3 flex items-start gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm">
+    <div className="mt-3 flex items-start gap-2 rounded-xl bg-neu px-4 py-2.5 text-sm shadow-neu-inset">
       <div className="min-w-0 flex-1 leading-relaxed">
         <div>{m.library_import_done({ added: String(report.added), already: String(report.already) })}</div>
         {report.skipped.length > 0 && (
@@ -370,9 +418,9 @@ function ImportNotice({ report, onClose }: { report: LibraryImportReport; onClos
           </div>
         )}
       </div>
-      <IconButton size="small" aria-label={m.library_close()} onClick={onClose}>
+      <Button variant="neu" size="small" className="size-7 rounded-full px-0" aria-label={m.library_close()} onClick={onClose}>
         <X size={13} />
-      </IconButton>
+      </Button>
     </div>
   );
 }
@@ -390,16 +438,25 @@ function Highlighted({ text, terms }: { text: string; terms: string[] }) {
 function CardBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1">
-      <span className="w-16 shrink-0 text-xs text-muted">{label}</span>
+      <span className="w-16 shrink-0 text-xs text-subtext">{label}</span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">{children}</div>
     </div>
   );
 }
 
-function categoryBadges(paper: LibraryPaper, axis: Axis, korean: boolean, className = "") {
+function categoryBadges(paper: LibraryPaper, axis: Axis, korean: boolean, accent = false) {
   return (paper.meta.categories[axis] ?? []).slice(0, 4).map((key) => (
-    <Badge key={`${axis}:${key}`} size="small" className={className}>{taxonomyLabel(axis, key, korean)}</Badge>
+    <Badge key={`${axis}:${key}`} size="small" variant={accent ? "neu-accent" : "neu"}>{taxonomyLabel(axis, key, korean)}</Badge>
   ));
+}
+
+function DetailsBadge({ details, className = "" }: { details: PaperDetails; className?: string }) {
+  const checked = details.checked_by_person;
+  return (
+    <Badge size="small" variant="neu" className={`${checked ? "text-accent-green" : "text-accent-amber"} ${className}`}>
+      {checked ? m.library_details_checked() : m.library_details_unchecked()}
+    </Badge>
+  );
 }
 
 function PaperCard({
@@ -419,23 +476,19 @@ function PaperCard({
   const snippet = hit?.snippets[0];
   const subjects = categoryBadges(paper, "subject", korean);
   const intervention = [
-    ...categoryBadges(paper, "ems_tech", korean, "border-primary bg-primary-subtle text-primary"),
-    ...categoryBadges(paper, "exercise_mode", korean, "border-border bg-transparent"),
+    ...categoryBadges(paper, "ems_tech", korean, true),
+    ...categoryBadges(paper, "exercise_mode", korean),
   ];
   const outcomes = categoryBadges(paper, "outcome", korean);
   return (
-    <article className="flex min-w-0 flex-col rounded-lg border border-border bg-background p-4 transition-colors [&:hover]:border-primary">
+    <article className="flex min-w-0 flex-col rounded-2xl bg-neu p-5 shadow-neu-raised">
       <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-subtext">
         <span className="inline-flex items-center gap-1 tabular-nums"><Calendar size={12} />{paper.meta.year ?? m.library_year_unknown()}</span>
         {facts.sampleSize && (
           <span className="inline-flex items-center gap-1 tabular-nums"><Users size={12} />{m.library_sample({ count: facts.sampleSize })}</span>
         )}
         {paper.meta.lang && <span>{paper.meta.lang === "ko" ? m.library_lang_ko() : m.library_lang_en()}</span>}
-        {paper.details && (
-          <Badge size="small" variant={paper.details.checked_by_person ? "success" : "warning"} className="ms-auto">
-            {m.library_details_toggle()}
-          </Badge>
-        )}
+        {paper.details && <DetailsBadge details={paper.details} className="ms-auto" />}
       </div>
       <button
         type="button"
@@ -463,10 +516,10 @@ function PaperCard({
         {outcomes.length > 0 && <CardBlock label={m.library_axis_outcome()}>{outcomes}</CardBlock>}
       </div>
       {snippet && (
-        <p className="mt-3 mb-0 line-clamp-3 rounded-md bg-surface px-2.5 py-2 text-xs leading-relaxed text-subtext">
+        <p className="mt-3 mb-0 line-clamp-3 rounded-xl bg-neu px-3 py-2.5 text-xs leading-relaxed text-subtext shadow-neu-inset">
           <button
             type="button"
-            className="me-1.5 rounded-sm border border-border bg-background px-1 text-xs text-text tabular-nums [&:hover]:border-primary"
+            className="me-1.5 rounded-md bg-neu px-1.5 text-xs tabular-nums shadow-neu-chip transition-shadow [&:hover]:text-primary [&:active]:shadow-neu-chip-inset text-text"
             onClick={() => onOpen(snippet.page, terms.find((t) => snippet.text.toLowerCase().includes(t.toLowerCase())) ?? terms[0])}
           >
             {m.library_page({ page: String(snippet.page) })}
@@ -474,12 +527,12 @@ function PaperCard({
           <Highlighted text={snippet.text} terms={terms} />
         </p>
       )}
-      <div className="mt-auto flex items-center gap-1 pt-3">
-        <Button size="small" onClick={() => onOpen(snippet?.page, terms[0])}>{m.library_view()}</Button>
+      <div className="mt-auto flex items-center gap-1 pt-4">
+        <Button size="small" variant="neu-primary" className="rounded-xl px-3.5" onClick={() => onOpen(snippet?.page, terms[0])}>{m.library_view()}</Button>
         <ButtonLink
           size="small"
-          variant="ghost"
-          className="text-subtext no-underline"
+          variant="neu"
+          className="ms-1.5 rounded-xl font-normal text-subtext no-underline"
           href={libraryPaperUrl(paper.id)}
           download={paper.fileName}
         >
@@ -499,23 +552,26 @@ function PaperDetailPage({
   korean,
   onOpen,
   onBack,
+  onClose,
 }: {
   opened: Opened;
   hit: LibraryHit | undefined;
   korean: boolean;
   onOpen: (page?: number, find?: string) => void;
   onBack: () => void;
+  onClose?: () => void;
 }) {
   const { paper } = opened;
   const terms = hit?.matched ?? [];
   const categories = AXES.flatMap((axis) => (paper.meta.categories[axis] ?? []).map((key) => ({ axis, key })));
   return (
-    <div className="library-view flex h-full min-h-0 bg-background">
-      <section className="flex w-[40%] min-w-96 shrink-0 flex-col border-e border-border">
-        <div className="shrink-0 border-b border-border px-5 py-3">
-          <Button size="small" variant="ghost" onClick={onBack}>
-            <ArrowLeft size={13} /> {m.library_back()}
+    <div className="library-view flex h-full min-h-0 bg-neu">
+      <section className="flex w-[40%] min-w-96 shrink-0 flex-col">
+        <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-2">
+          <Button variant="neu" className="rounded-xl" onClick={onBack}>
+            <ArrowLeft size={14} /> {m.library_back()}
           </Button>
+          {onClose && <CloseButton onClose={onClose} />}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           <h1 className="m-0 text-xl leading-snug">{titleOf(paper)}</h1>
@@ -527,9 +583,9 @@ function PaperDetailPage({
             {paper.meta.doi && <span className="font-mono">doi:{paper.meta.doi}</span>}
           </div>
           {categories.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {categories.map(({ axis, key }) => (
-                <Badge key={`${axis}:${key}`} size="small" title={AXIS_LABEL[axis]()}>{taxonomyLabel(axis, key, korean)}</Badge>
+                <Badge key={`${axis}:${key}`} size="small" variant={axis === "ems_tech" ? "neu-accent" : "neu"} title={AXIS_LABEL[axis]()}>{taxonomyLabel(axis, key, korean)}</Badge>
               ))}
             </div>
           )}
@@ -537,7 +593,7 @@ function PaperDetailPage({
             <p key={snippet.page} className="mt-3 mb-0 text-sm leading-relaxed text-subtext">
               <button
                 type="button"
-                className="me-2 rounded-sm border border-border px-1.5 text-xs text-text tabular-nums [&:hover]:bg-surface"
+                className="me-2 rounded-md bg-neu px-1.5 text-xs tabular-nums shadow-neu-chip transition-shadow [&:hover]:text-primary [&:active]:shadow-neu-chip-inset text-text"
                 onClick={() => onOpen(snippet.page, terms.find((t) => snippet.text.toLowerCase().includes(t.toLowerCase())) ?? terms[0])}
               >
                 {m.library_page({ page: String(snippet.page) })}
@@ -572,7 +628,7 @@ function StudyDetails({
   const pageButton = (page: number, quote: string) => (
     <button
       type="button"
-      className="ms-1.5 rounded-sm border border-border px-1 text-xs text-subtext tabular-nums [&:hover]:bg-surface [&:hover]:text-text"
+      className="ms-1.5 rounded-md bg-neu px-1.5 text-xs tabular-nums shadow-neu-chip transition-shadow [&:hover]:text-primary [&:active]:shadow-neu-chip-inset text-subtext"
       title={quote}
       onClick={() => onOpen(page, findPhrase(quote))}
     >
@@ -581,20 +637,13 @@ function StudyDetails({
   );
   return (
     <div className="mt-5">
-      <button
-        type="button"
-        aria-expanded={open}
-        className="inline-flex items-center gap-1 text-sm font-medium text-text [&:hover]:text-primary"
-        onClick={() => setOpen(!open)}
-      >
+      <Button variant="neu" className="rounded-xl" active={open} aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronRight size={14} className={`transition-transform duration-120 ${open ? "rotate-90" : ""}`} />
         {m.library_details_toggle()}
-        <Badge size="small" variant={details.checked_by_person ? "success" : "warning"} className="ms-1">
-          {details.checked_by_person ? m.library_details_checked() : m.library_details_unchecked()}
-        </Badge>
-      </button>
+        <DetailsBadge details={details} className="ms-1" />
+      </Button>
       {open && (
-        <div className="mt-2 rounded-md border border-border px-3.5 py-3">
+        <div className="mt-3 rounded-2xl bg-neu px-4 py-3.5 shadow-neu-raised">
           <dl className="m-0 grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm">
             {rows.map((row) => (
               <div key={row.key} className="contents">
@@ -656,7 +705,7 @@ function PaperViewer({ opened }: { opened: Opened }) {
   const { paper, page, query } = opened;
   const url = libraryPaperUrl(paper.id);
   return (
-    <aside className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+    <aside className="m-4 ms-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-background shadow-neu-raised">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border ps-4 pe-2">
         <div className="min-w-0 flex-1 truncate text-sm font-medium" title={titleOf(paper)}>{titleOf(paper)}</div>
         <div ref={setSlot} className="flex min-w-0 shrink items-center" />
