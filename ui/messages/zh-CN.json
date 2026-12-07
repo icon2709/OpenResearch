@@ -1347,5 +1347,14 @@
   "library_close": "关闭",
   "library_year_unknown": "年份不详",
   "library_lang_ko": "韩文",
-  "library_lang_en": "英文"
+  "library_lang_en": "英文",
+  "library_details_toggle": "研究信息",
+  "library_details_unchecked": "AI 整理 · 尚未人工核对",
+  "library_details_checked": "已人工核对",
+  "library_details_results": "结果数值",
+  "library_details_measure": "测量项目",
+  "library_details_group": "组别",
+  "library_details_before": "前",
+  "library_details_after": "后",
+  "library_details_note": "由 {by} 于 {date} 整理。每个数值都已自动核对其出处句子；点页码可查看原处。引用前请与 PDF 核对。"
 }

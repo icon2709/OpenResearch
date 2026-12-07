@@ -4,7 +4,9 @@ import test from "node:test";
 import {
   classify,
   buildMeta,
+  detailRows,
   detectDoi,
+  findPhrase,
   highlightParts,
   RULES_VERSION,
   tidyPageText,
@@ -142,4 +144,34 @@ test("Korean file names in decomposed form (as macOS may store them) read normal
   assert.equal(meta.title, "빈도");
   assert.equal(buildMeta("[미하바디텍 사용설명서].pdf".normalize("NFD"), [""]).material, true);
   assert.equal(tidyPageText("근력".normalize("NFD")), "근력");
+});
+
+test("study details are listed in a fixed order with their page and sentence", () => {
+  const rows = detailRows({
+    fields: {
+      weeks: { value: 8, page: 3, quote: "8주간 실시하였다" },
+      sample_size: { value: 30, page: 2, quote: "중년여성 30명" },
+      favourite: { value: "x", page: 1, quote: "xxxxxx" },
+      groups: { value: "", page: 2, quote: "빈 값" },
+    },
+  }, true);
+  assert.deepEqual(rows.map((r) => [r.key, r.label, r.value, r.page]), [
+    ["sample_size", "대상자 수", "30", 2],
+    ["weeks", "기간(주)", "8", 3],
+  ]);
+  assert.equal(detailRows({ fields: { weeks: { value: 8, page: 3, quote: "q" } } }, false)[0].label, "Duration (weeks)");
+  assert.deepEqual(detailRows(null, true), []);
+});
+
+test("a short find phrase comes from the start of the sentence", () => {
+  assert.equal(findPhrase("연구대상은 40-59세 중년여성 30명으로 주 1회군"), "연구대상은 40-59세 중년여성");
+  assert.equal(findPhrase("Thirty women aged 40 to 59 years took part"), "Thirty women aged");
+});
+
+test("broken characters from PDF text are dropped so the text can be saved", () => {
+  const broken = "근력\uD835 증가 \uDC00끝";
+  const tidy = tidyPageText(broken);
+  assert.equal(tidy, "근력 증가 끝");
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(tidy)));
+  assert.equal(tidyPageText("𝑥 값"), "𝑥 값");
 });

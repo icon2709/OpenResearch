@@ -13,7 +13,7 @@ from _load import ROOT, frontmatter
 REQUIRED_PHRASES: dict[str, list[str]] = {
     "study-flow": ["study_state.py show", "STATE.md", "건너뛴 사유", "power_calc.py", "build_pdf.py", "library_search.py"],
     "study-simulate": ["sim_record.py write", "--backend local", "시뮬레이션", "power_calc.py", "gpower.json"],
-    "study-kr-search": ["library_search.py", "--export-text", "논문 서재", "kr_search.py kci", "--raw-out", "KCI_API_KEY",
+    "study-kr-search": ["library_search.py", "--export-text", "library_details.py check", "사용자가 요청할 때만", "논문 서재", "kr_search.py kci", "--raw-out", "KCI_API_KEY",
                         "KCI(한국학술지인용색인) 데이터 활용", "재배포", "파기"],
     "study-cite-check": ["cite_check.py", "refs/raw", "말없이 빼지 않는다"],
     "study-plan": ["plan_check.py", "40-plan.md", "심의 통과를 뜻하지 않는다", "G*Power 방식:", "build_pdf.py",

@@ -1347,5 +1347,14 @@
   "library_close": "닫기",
   "library_year_unknown": "연도 모름",
   "library_lang_ko": "국문",
-  "library_lang_en": "영문"
+  "library_lang_en": "영문",
+  "library_details_toggle": "연구 정보",
+  "library_details_unchecked": "AI 정리 · 사람 확인 전",
+  "library_details_checked": "사람이 확인함",
+  "library_details_results": "결과 수치",
+  "library_details_measure": "측정 항목",
+  "library_details_group": "집단",
+  "library_details_before": "전",
+  "library_details_after": "후",
+  "library_details_note": "{by}가 {date}에 정리했습니다. 값마다 근거 문장이 본문에 있는지 자동으로 검사했습니다. 쪽 번호를 누르면 그 자리를 볼 수 있습니다. 인용하기 전에 PDF와 맞춰 보세요."
 }

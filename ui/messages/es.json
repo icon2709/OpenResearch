@@ -1347,5 +1347,14 @@
   "library_close": "Cerrar",
   "library_year_unknown": "Año desconocido",
   "library_lang_ko": "Coreano",
-  "library_lang_en": "Inglés"
+  "library_lang_en": "Inglés",
+  "library_details_toggle": "Datos del estudio",
+  "library_details_unchecked": "Resumen por IA, sin revisar",
+  "library_details_checked": "Revisado por una persona",
+  "library_details_results": "Resultados",
+  "library_details_measure": "Medida",
+  "library_details_group": "Grupo",
+  "library_details_before": "Antes",
+  "library_details_after": "Después",
+  "library_details_note": "Organizado por {by} el {date}. Cada valor se comprobó automáticamente con la frase de origen; pulsa una página para verla. Compáralo con el PDF antes de citar."
 }

@@ -1347,5 +1347,14 @@
   "library_close": "Close",
   "library_year_unknown": "Year unknown",
   "library_lang_ko": "Korean",
-  "library_lang_en": "English"
+  "library_lang_en": "English",
+  "library_details_toggle": "Study details",
+  "library_details_unchecked": "AI summary, not yet checked",
+  "library_details_checked": "Checked by a person",
+  "library_details_results": "Results",
+  "library_details_measure": "Measure",
+  "library_details_group": "Group",
+  "library_details_before": "Before",
+  "library_details_after": "After",
+  "library_details_note": "Organized by {by} on {date}. Every value was checked automatically against the sentence it came from; click a page to see it. Compare with the PDF before citing."
 }

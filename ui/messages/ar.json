@@ -1347,5 +1347,14 @@
   "library_close": "إغلاق",
   "library_year_unknown": "السنة غير معروفة",
   "library_lang_ko": "الكورية",
-  "library_lang_en": "الإنجليزية"
+  "library_lang_en": "الإنجليزية",
+  "library_details_toggle": "تفاصيل الدراسة",
+  "library_details_unchecked": "ملخص بالذكاء الاصطناعي، لم يُراجَع بعد",
+  "library_details_checked": "راجعه شخص",
+  "library_details_results": "النتائج",
+  "library_details_measure": "المقياس",
+  "library_details_group": "المجموعة",
+  "library_details_before": "قبل",
+  "library_details_after": "بعد",
+  "library_details_note": "نظّمه {by} في {date}. فُحصت كل قيمة آليًا مقابل الجملة التي أُخذت منها؛ انقر رقم الصفحة لرؤيتها. قارن بملف PDF قبل الاقتباس."
 }

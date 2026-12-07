@@ -236,7 +236,12 @@ export interface PaperMeta {
 
 /** Collapse the spacing PDF text extraction leaves behind. */
 export function tidyPageText(text: string): string {
-  return text.normalize("NFC").replace(/\s+/g, " ").trim();
+  // PDFs sometimes yield half of a surrogate pair, which no JSON parser accepts.
+  return text
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Details for one paper: year and title from the file name, the rest from
@@ -279,4 +284,68 @@ export function highlightParts(text: string, terms: string[]): { text: string; h
   }
   if (last < text.length) parts.push({ text: text.slice(last), hit: false });
   return parts.length ? parts : [{ text, hit: false }];
+}
+
+// ---------------------------------------------------------------- study details
+
+/** Study details saved by the research pack (`library_details.py`); same keys
+ * and order as its FIELDS. Every value carries the page and sentence it came from. */
+export const DETAIL_FIELDS: { key: string; ko: string; en: string }[] = [
+  { key: "purpose", ko: "연구 목적", en: "Purpose" },
+  { key: "design", ko: "연구 설계", en: "Design" },
+  { key: "subjects", ko: "연구 대상", en: "Participants" },
+  { key: "sample_size", ko: "대상자 수", en: "Sample size" },
+  { key: "age", ko: "나이", en: "Age" },
+  { key: "gender", ko: "성별", en: "Sex" },
+  { key: "groups", ko: "집단 구성", en: "Groups" },
+  { key: "ems_type", ko: "EMS 방식", en: "EMS type" },
+  { key: "device", ko: "장비", en: "Device" },
+  { key: "frequency_hz", ko: "주파수(Hz)", en: "Frequency (Hz)" },
+  { key: "pulse_width_us", ko: "펄스 폭(µs)", en: "Pulse width (µs)" },
+  { key: "on_off", ko: "자극·휴식 시간", en: "On/off time" },
+  { key: "intensity", ko: "강도", en: "Intensity" },
+  { key: "session_min", ko: "1회 시간(분)", en: "Session (min)" },
+  { key: "sessions_per_week", ko: "주당 횟수", en: "Sessions per week" },
+  { key: "weeks", ko: "기간(주)", en: "Duration (weeks)" },
+  { key: "exercise", ko: "함께 한 운동", en: "Exercise" },
+  { key: "measures", ko: "측정 항목", en: "Measures" },
+  { key: "conclusion", ko: "결론", en: "Conclusion" },
+];
+
+export interface DetailValue {
+  value: string | number;
+  page: number;
+  quote: string;
+}
+
+export interface DetailResult {
+  measure: string;
+  group?: string;
+  before?: string;
+  after?: string;
+  p?: string;
+  page: number;
+  quote: string;
+}
+
+export interface PaperDetails {
+  made_by?: string;
+  made_at?: string;
+  checked_by_person?: boolean;
+  fields?: Record<string, DetailValue>;
+  results?: DetailResult[];
+}
+
+export function detailRows(details: PaperDetails | null | undefined, korean: boolean) {
+  const fields = details?.fields ?? {};
+  return DETAIL_FIELDS.flatMap(({ key, ko, en }) => {
+    const item = fields[key];
+    if (!item || item.value === "" || item.value == null) return [];
+    return [{ key, label: korean ? ko : en, value: String(item.value), page: item.page, quote: item.quote }];
+  });
+}
+
+/** A few words from the start of a sentence, for the PDF viewer's find. */
+export function findPhrase(quote: string): string {
+  return quote.split(/\s+/).filter(Boolean).slice(0, 3).join(" ");
 }

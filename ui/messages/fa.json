@@ -1347,5 +1347,14 @@
   "library_close": "بستن",
   "library_year_unknown": "سال نامعلوم",
   "library_lang_ko": "کره‌ای",
-  "library_lang_en": "انگلیسی"
+  "library_lang_en": "انگلیسی",
+  "library_details_toggle": "جزئیات پژوهش",
+  "library_details_unchecked": "خلاصه هوش مصنوعی، هنوز بررسی نشده",
+  "library_details_checked": "بررسی‌شده توسط انسان",
+  "library_details_results": "نتایج",
+  "library_details_measure": "سنجه",
+  "library_details_group": "گروه",
+  "library_details_before": "پیش",
+  "library_details_after": "پس",
+  "library_details_note": "{by} در {date} مرتب کرد. هر مقدار به‌طور خودکار با جمله منبعش سنجیده شد؛ برای دیدن آن روی شماره صفحه بزنید. پیش از استناد با PDF مقایسه کنید."
 }

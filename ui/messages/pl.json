@@ -1347,5 +1347,14 @@
   "library_close": "Zamknij",
   "library_year_unknown": "Rok nieznany",
   "library_lang_ko": "Koreański",
-  "library_lang_en": "Angielski"
+  "library_lang_en": "Angielski",
+  "library_details_toggle": "Dane badania",
+  "library_details_unchecked": "Opracowanie AI, niesprawdzone",
+  "library_details_checked": "Sprawdzone przez człowieka",
+  "library_details_results": "Wyniki",
+  "library_details_measure": "Pomiar",
+  "library_details_group": "Grupa",
+  "library_details_before": "Przed",
+  "library_details_after": "Po",
+  "library_details_note": "Opracowane przez {by} dnia {date}. Każdą wartość automatycznie sprawdzono ze zdaniem źródłowym; kliknij stronę, aby je zobaczyć. Przed cytowaniem porównaj z PDF."
 }

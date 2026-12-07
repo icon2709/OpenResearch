@@ -29,6 +29,30 @@ python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body el
   `source_id`는 결과의 `id`로 둔다. PDF에서 확인되지 않는 서지 정보는 지어내지 않고 사용자에게 묻는다.
 - 본문 글자를 읽지 못한 논문(스캔본)은 구절 검색이 안 된다. 제목으로만 나오며, 인용하려면 사용자에게 확인을 받는다.
 
+## 서재 논문의 연구 정보 정리 (사용자가 요청할 때만)
+
+대상자 수, EMS 조건(주파수·펄스 폭·자극/휴식·강도), 기간, 결과 수치를 논문마다 정리해 앱의 "연구 정보"에
+보이게 한다. AI가 논문을 읽으므로 사용량이 든다. 사용자가 정리할 논문을 정해 요청했을 때만 한다.
+
+1. 본문을 쪽 번호와 함께 읽는다. 긴 학위논문은 초록·연구방법·결과 표가 있는 쪽만 고른다.
+   `library_details.py show <id> --pages 1-3,20`
+2. 정리 파일(JSON)을 만든다. 항목은 정해진 것만 쓴다:
+   `purpose, design, subjects, sample_size, age, gender, groups, ems_type, device, frequency_hz,
+   pulse_width_us, on_off, intensity, session_min, sessions_per_week, weeks, exercise, measures, conclusion`.
+   ```json
+   {"version": 1, "made_by": "<모델 이름>",
+    "fields": {"frequency_hz": {"value": 85, "page": 31, "quote": "<본문 문장 그대로>"}},
+    "results": [{"measure": "골밀도", "group": "주 1회군", "before": "1.0983 ± .06", "after": "1.1100 ± .07",
+                 "p": "***", "page": 45, "quote": "<표의 그 줄 그대로>"}]}
+   ```
+   - `quote`는 `show`가 보여 준 본문에서 그대로 옮긴다. 값에 든 숫자는 모두 그 문장 안에 있어야 한다.
+     더하거나 나눠 새로 만든 숫자(예: 탈락자 합계)는 적지 않는다.
+   - 논문에 없는 항목은 빼 둔다. EMS 연구가 아니면 EMS 항목을 비운다.
+   - 설명 값은 한국어로 짧게 쓰되 근거 문장의 뜻을 넘지 않는다.
+3. `library_details.py check <파일> --id <id>`로 검사하고, 통과하면 `save`로 저장한다.
+   검사를 통과하려고 문장이나 숫자를 바꾸지 않는다. 틀린 값을 고치거나 뺀다.
+4. 저장된 정리는 "AI 정리 · 사람 확인 전"으로 보인다. 인용하기 전에 사용자가 PDF와 맞춰 보도록 안내한다.
+
 ## KCI 검색
 
 ```sh

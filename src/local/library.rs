@@ -55,6 +55,12 @@ pub struct Paper {
     pub indexed: bool,
     #[serde(default)]
     pub meta: PaperMeta,
+    /// Study details (participants, EMS settings, results) saved by the
+    /// research pack's `library_details.py` in `details/<id>.json`, each value
+    /// with the page and sentence it came from. Read on listing, never stored
+    /// in `library.json`.
+    #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub details: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -142,7 +148,16 @@ impl Library {
     }
 
     pub fn list(&self) -> Result<Vec<Paper>> {
-        Ok(self.load()?.papers)
+        let mut papers = self.load()?.papers;
+        for paper in &mut papers {
+            paper.details = self.details(&paper.id);
+        }
+        Ok(papers)
+    }
+
+    fn details(&self, id: &str) -> Option<serde_json::Value> {
+        let bytes = std::fs::read(self.root.join("details").join(format!("{id}.json"))).ok()?;
+        serde_json::from_slice(&bytes).ok()
     }
 
     /// Where a stored paper's PDF lives. Ids are checked so a request can't
@@ -235,6 +250,7 @@ impl Library {
                 added_ms: crate::store::now_ms(),
                 indexed: false,
                 meta: PaperMeta::default(),
+                details: None,
             });
             report.added += 1;
         }
@@ -263,9 +279,10 @@ impl Library {
         )?;
         paper.meta = meta;
         paper.indexed = true;
-        let updated = paper.clone();
+        let mut updated = paper.clone();
         self.save(&catalog)?;
         bump_generation();
+        updated.details = self.details(id);
         Ok(updated)
     }
 
@@ -750,6 +767,36 @@ mod tests {
         assert_eq!(paper.meta.pages, 2);
         assert_eq!(paper.meta.year, Some(2013));
         assert!(lib.set_index("nope", vec![], PaperMeta::default()).is_err());
+    }
+
+    #[test]
+    fn saved_study_details_come_with_the_paper_but_stay_out_of_the_catalog() {
+        let (lib, older, korean) = indexed_library();
+        std::fs::create_dir_all(lib.root().join("details")).unwrap();
+        std::fs::write(
+            lib.root().join("details").join(format!("{older}.json")),
+            r#"{"fields":{"sample_size":{"value":30,"page":1,"quote":"30 women"}}}"#,
+        )
+        .unwrap();
+        let papers = lib.list().unwrap();
+        let with = papers.iter().find(|p| p.id == older).unwrap();
+        assert_eq!(
+            with.details.as_ref().unwrap()["fields"]["sample_size"]["value"],
+            30
+        );
+        assert!(papers
+            .iter()
+            .find(|p| p.id == korean)
+            .unwrap()
+            .details
+            .is_none());
+        // re-indexing keeps them and doesn't copy them into library.json
+        let updated = lib
+            .set_index(&older, vec!["x".into()], PaperMeta::default())
+            .unwrap();
+        assert!(updated.details.is_some());
+        let catalog = std::fs::read_to_string(lib.root().join("library.json")).unwrap();
+        assert!(!catalog.contains("sample_size"));
     }
 
     #[test]

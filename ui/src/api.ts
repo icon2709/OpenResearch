@@ -2305,6 +2305,8 @@ export interface LibraryPaper {
     pages: number;
     rules: number;
   };
+  /** Study details with page and sentence for every value, when saved. */
+  details?: import("./library").PaperDetails;
 }
 
 export interface LibraryHit {
@@ -2322,8 +2324,18 @@ export interface LibraryImportReport {
   failed: string[];
 }
 
+// macOS may hand out Korean folder and file names decomposed (NFD).
+const tidyPaper = (paper: LibraryPaper): LibraryPaper => ({
+  ...paper,
+  fileName: paper.fileName.normalize("NFC"),
+  collections: paper.collections.map((c) => c.normalize("NFC")),
+});
+
 export const listLibrary = (signal?: AbortSignal) =>
-  get<{ root: string; papers: LibraryPaper[] }>("/api/library", signal);
+  get<{ root: string; papers: LibraryPaper[] }>("/api/library", signal).then((r) => ({
+    ...r,
+    papers: r.papers.map(tidyPaper),
+  }));
 
 export const importLibraryFolder = (path: string) =>
   post<LibraryImportReport>("/api/library/import", { path });
@@ -2345,6 +2357,6 @@ export const indexLibraryPaper = (
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ pages, meta }),
-  }).then((r) => json<{ paper: LibraryPaper }>(r)).then((r) => r.paper);
+  }).then((r) => json<{ paper: LibraryPaper }>(r)).then((r) => tidyPaper(r.paper));
 
 export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;

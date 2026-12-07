@@ -1347,5 +1347,14 @@
   "library_close": "閉じる",
   "library_year_unknown": "年不明",
   "library_lang_ko": "韓国語",
-  "library_lang_en": "英語"
+  "library_lang_en": "英語",
+  "library_details_toggle": "研究の情報",
+  "library_details_unchecked": "AI による整理・未確認",
+  "library_details_checked": "人が確認済み",
+  "library_details_results": "結果の数値",
+  "library_details_measure": "測定項目",
+  "library_details_group": "群",
+  "library_details_before": "前",
+  "library_details_after": "後",
+  "library_details_note": "{by} が {date} に整理しました。各値は根拠の文と自動で照合済みです。ページ番号を押すとその箇所を表示します。引用前に PDF で確認してください。"
 }

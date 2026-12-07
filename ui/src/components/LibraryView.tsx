@@ -1,6 +1,6 @@
 // 논문 서재: the researcher's own paper PDFs, organized and searchable.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Download, FolderInput, X } from "lucide-react";
+import { BookOpen, ChevronRight, Download, FolderInput, X } from "lucide-react";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   importLibraryFolder,
@@ -14,7 +14,17 @@ import {
 } from "../api";
 import { getLocale } from "../paraglide/runtime.js";
 import { m } from "../paraglide/messages.js";
-import { AXES, expandQuery, highlightParts, TAXONOMY, taxonomyLabel, type Axis } from "../library";
+import {
+  AXES,
+  detailRows,
+  expandQuery,
+  findPhrase,
+  highlightParts,
+  TAXONOMY,
+  taxonomyLabel,
+  type Axis,
+  type PaperDetails,
+} from "../library";
 import { indexPapers, indexProgress, subscribeIndex } from "../libraryIndexer";
 import { MediaToolbarSlot } from "./mediaToolbar";
 import { Badge, Button, ButtonLink, IconButton, Input, LoadingRow, Spinner } from "./ui";
@@ -352,6 +362,7 @@ function PaperRow({
               )}
             </p>
           ))}
+          {paper.details && <StudyDetails details={paper.details} korean={korean} onOpen={onOpen} />}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button size="small" onClick={() => onOpen(hit?.snippets[0]?.page, terms[0])}>{m.library_view()}</Button>
@@ -369,6 +380,96 @@ function PaperRow({
         </div>
       </div>
     </article>
+  );
+}
+
+function StudyDetails({
+  details,
+  korean,
+  onOpen,
+}: {
+  details: PaperDetails;
+  korean: boolean;
+  onOpen: (page?: number, find?: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rows = detailRows(details, korean);
+  const results = details.results ?? [];
+  if (!rows.length && !results.length) return null;
+  const pageButton = (page: number, quote: string) => (
+    <button
+      type="button"
+      className="ms-1.5 rounded-sm border border-border px-1 text-xs text-subtext tabular-nums [&:hover]:bg-surface [&:hover]:text-text"
+      title={quote}
+      onClick={() => onOpen(page, findPhrase(quote))}
+    >
+      {m.library_page({ page: String(page) })}
+    </button>
+  );
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 text-sm font-medium text-text [&:hover]:text-primary"
+        onClick={() => setOpen(!open)}
+      >
+        <ChevronRight size={14} className={`transition-transform duration-120 ${open ? "rotate-90" : ""}`} />
+        {m.library_details_toggle()}
+        <Badge size="small" variant={details.checked_by_person ? "success" : "warning"} className="ms-1">
+          {details.checked_by_person ? m.library_details_checked() : m.library_details_unchecked()}
+        </Badge>
+      </button>
+      {open && (
+        <div className="mt-2 rounded-md border border-border px-3.5 py-3">
+          <dl className="m-0 grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm">
+            {rows.map((row) => (
+              <div key={row.key} className="contents">
+                <dt className="text-subtext">{row.label}</dt>
+                <dd className="m-0 leading-relaxed text-text">
+                  {row.value}
+                  {pageButton(row.page, row.quote)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {results.length > 0 && (
+            <>
+              <div className="mt-4 mb-1.5 text-sm font-medium">{m.library_details_results()}</div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-b border-border text-start text-xs text-subtext">
+                      <th className="py-1 pe-3 text-start font-medium">{m.library_details_measure()}</th>
+                      <th className="py-1 pe-3 text-start font-medium">{m.library_details_group()}</th>
+                      <th className="py-1 pe-3 text-start font-medium">{m.library_details_before()}</th>
+                      <th className="py-1 pe-3 text-start font-medium">{m.library_details_after()}</th>
+                      <th className="py-1 pe-3 text-start font-medium">p</th>
+                      <th className="py-1 text-start font-medium" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.map((row, i) => (
+                      <tr key={i} className="border-b border-border-muted last:border-b-0">
+                        <td className="py-1 pe-3">{row.measure}</td>
+                        <td className="py-1 pe-3 text-subtext">{row.group ?? ""}</td>
+                        <td className="py-1 pe-3">{row.before ?? ""}</td>
+                        <td className="py-1 pe-3">{row.after ?? ""}</td>
+                        <td className="py-1 pe-3">{row.p ?? ""}</td>
+                        <td className="py-1">{pageButton(row.page, row.quote)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          <p className="mt-3 mb-0 text-xs leading-relaxed text-muted">
+            {m.library_details_note({ by: details.made_by ?? "AI", date: details.made_at ?? "" })}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 

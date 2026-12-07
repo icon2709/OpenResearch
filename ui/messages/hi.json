@@ -1347,5 +1347,14 @@
   "library_close": "बंद करें",
   "library_year_unknown": "वर्ष अज्ञात",
   "library_lang_ko": "कोरियाई",
-  "library_lang_en": "अंग्रेज़ी"
+  "library_lang_en": "अंग्रेज़ी",
+  "library_details_toggle": "अध्ययन विवरण",
+  "library_details_unchecked": "AI सारांश, अभी जाँचा नहीं गया",
+  "library_details_checked": "व्यक्ति द्वारा जाँचा गया",
+  "library_details_results": "परिणाम",
+  "library_details_measure": "माप",
+  "library_details_group": "समूह",
+  "library_details_before": "पहले",
+  "library_details_after": "बाद",
+  "library_details_note": "{by} द्वारा {date} को व्यवस्थित। हर मान को उसके स्रोत वाक्य से स्वतः जाँचा गया; देखने के लिए पृष्ठ पर क्लिक करें। उद्धरण से पहले PDF से मिलाएँ।"
 }
