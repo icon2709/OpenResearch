@@ -1356,5 +1356,16 @@
   "library_details_group": "组别",
   "library_details_before": "前",
   "library_details_after": "后",
-  "library_details_note": "由 {by} 于 {date} 整理。每个数值都已自动核对其出处句子；点页码可查看原处。引用前请与 PDF 核对。"
+  "library_details_change": "变化量",
+  "library_details_note": "由 {by} 于 {date} 整理。每个数值都已自动核对其出处句子；点页码可查看原处。引用前请与 PDF 核对。",
+  "library_collections": "合集",
+  "library_all": "全部",
+  "library_only_details": "仅显示有研究信息的论文",
+  "library_block_intervention": "干预",
+  "library_block_design": "研究设计",
+  "library_block_protocol": "EMS 参数",
+  "library_block_finding": "主要结果",
+  "library_back": "返回列表",
+  "library_clear": "清除筛选",
+  "library_sample": "{count}人"
 }

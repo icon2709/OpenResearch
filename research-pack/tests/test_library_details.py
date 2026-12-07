@@ -71,6 +71,11 @@ class DetailsCheckTest(unittest.TestCase):
         d["results"][0]["after"] = "23.0±1.9"
         self.assertIn("VALUE_NOT_IN_QUOTE results[0].after", ld.check(d, self.pages)[0])
 
+    def test_a_change_value_must_also_appear_in_its_quote(self):
+        d = good_details()
+        d["results"][0]["change"] = "0.8"
+        self.assertIn("VALUE_NOT_IN_QUOTE results[0].change", ld.check(d, self.pages)[0])
+
     def test_unknown_fields_and_missing_quotes_are_problems(self):
         d = good_details()
         d["fields"]["favourite_colour"] = {"value": "blue", "page": 1, "quote": "중년여성"}
@@ -97,6 +102,14 @@ class DetailsCheckTest(unittest.TestCase):
         r = run("study-kr-search", "library_details", "save", good, "--id", PID, "--library", self.lib)
         self.assertEqual(r.returncode, 1)
         self.assertIn("QUOTE_NOT_FOUND", r.stdout)
+
+    def test_brief_shows_the_abstract_and_method_sentences_with_pages(self):
+        r = run("study-kr-search", "library_details", "brief", PID, "--library", self.lib)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[1쪽] 연구대상은 40-59세 중년여성 30명으로", r.stdout)
+        self.assertIn("[2쪽]", r.stdout)
+        self.assertIn("85 Hz", r.stdout)
+        self.assertIn("21.3±2.0", r.stdout)
 
     def test_show_prints_a_papers_text_by_page(self):
         r = run("study-kr-search", "library_details", "show", PID, "--pages", "2", "--library", self.lib)

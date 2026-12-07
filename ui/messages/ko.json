@@ -1356,5 +1356,16 @@
   "library_details_group": "집단",
   "library_details_before": "전",
   "library_details_after": "후",
-  "library_details_note": "{by}가 {date}에 정리했습니다. 값마다 근거 문장이 본문에 있는지 자동으로 검사했습니다. 쪽 번호를 누르면 그 자리를 볼 수 있습니다. 인용하기 전에 PDF와 맞춰 보세요."
+  "library_details_change": "변화량",
+  "library_details_note": "{by}가 {date}에 정리했습니다. 값마다 근거 문장이 본문에 있는지 자동으로 검사했습니다. 쪽 번호를 누르면 그 자리를 볼 수 있습니다. 인용하기 전에 PDF와 맞춰 보세요.",
+  "library_collections": "모음",
+  "library_all": "전체",
+  "library_only_details": "연구 정보 있는 논문만",
+  "library_block_intervention": "중재",
+  "library_block_design": "연구 설계",
+  "library_block_protocol": "EMS 조건",
+  "library_block_finding": "핵심 결과",
+  "library_back": "목록으로",
+  "library_clear": "조건 지우기",
+  "library_sample": "{count}명"
 }

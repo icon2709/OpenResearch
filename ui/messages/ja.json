@@ -1356,5 +1356,16 @@
   "library_details_group": "群",
   "library_details_before": "前",
   "library_details_after": "後",
-  "library_details_note": "{by} が {date} に整理しました。各値は根拠の文と自動で照合済みです。ページ番号を押すとその箇所を表示します。引用前に PDF で確認してください。"
+  "library_details_change": "変化量",
+  "library_details_note": "{by} が {date} に整理しました。各値は根拠の文と自動で照合済みです。ページ番号を押すとその箇所を表示します。引用前に PDF で確認してください。",
+  "library_collections": "コレクション",
+  "library_all": "すべて",
+  "library_only_details": "研究情報のある論文のみ",
+  "library_block_intervention": "介入",
+  "library_block_design": "研究デザイン",
+  "library_block_protocol": "EMS条件",
+  "library_block_finding": "主な結果",
+  "library_back": "一覧に戻る",
+  "library_clear": "条件をクリア",
+  "library_sample": "{count}名"
 }

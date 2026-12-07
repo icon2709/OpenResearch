@@ -32,6 +32,8 @@ function loadModule(filename, api = {}, remembered = null) {
       if (id === "./api") return { isDemoProjectId: () => false, ...api };
       if (id === "./workspaceTabs") return load(new URL("./workspaceTabs.ts", url));
       if (id === "../App") return { default: () => null };
+      if (id === "../components/LibraryView") return { LibraryView: () => null };
+      if (id === "../paraglide/messages.js") return { m: new Proxy({}, { get: (_, key) => () => String(key) }) };
       if (id === "../RemoteRuntime") return { RuntimeRoot: () => null, useRuntime: () => ({ kind: "local" }) };
       if (id === "../routePages") return { ResumeGlobal: () => null, ResumeProject: () => null, ProjectsPage: () => null };
       if (id.startsWith("./routes/")) return load(new URL(`${id}.tsx`, url));
@@ -59,6 +61,7 @@ test("real file routes distinguish task/new, task IDs, project index, and settin
     ["/projects/p/skills", "/projects/$projectId/skills"],
     ["/projects/p/settings/git", "/projects/$projectId/settings/$tab"],
     ["/remote-launch", "/remote-launch"],
+    ["/library", "/library"],
   ]) {
     const router = await match(path);
     assert.equal(router.state.matches.at(-1).routeId, routeId, path);

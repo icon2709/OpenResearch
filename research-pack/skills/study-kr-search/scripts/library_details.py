@@ -2,6 +2,7 @@
 """논문 서재 논문의 '연구 정보'(대상, EMS 조건, 기간, 결과 수치)를 정리해 저장한다.
 
   library_details.py show <논문 id> [--pages 1-3,7]       본문을 쪽 번호와 함께 보여 준다
+  library_details.py brief <논문 id>                      초록과 연구방법·결과의 핵심 문장만 쪽 번호와 함께 보여 준다
   library_details.py check <정리.json> --id <논문 id>    근거 문장이 본문에 있는지 검사만 한다
   library_details.py save <정리.json> --id <논문 id>     검사를 통과하면 서재에 저장한다
   (공통) [--library <서재 폴더>]
@@ -53,7 +54,7 @@ FIELDS = {
     "measures": "측정 항목",
     "conclusion": "결론",
 }
-RESULT_VALUES = ("before", "after", "p")
+RESULT_VALUES = ("before", "after", "change", "p")
 MIN_QUOTE = 6
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
@@ -136,6 +137,42 @@ def paper_pages(library: Path, paper_id: str) -> list[str]:
     return paper["pages"]
 
 
+KEY = re.compile(
+    r"(\d\s?hz|µs|μs|㎲|pulse|impulse|frequen|주파수|펄스|weeks?\b|주간|주\s?\d\s?회|sessions?|per week|/week|"
+    r"participants|subjects|volunteers|randomi[sz]|무선|대상자|n\s?=\s?\d|aged|years? old|\d+\s?±\s?\d+\s?(?:years|yrs|yr)|"
+    r"intensity|강도|rpe|borg|\bmin\b|minutes|분간|miha|bodytec|device|장비|electrode|stimulation phase|rest|휴식|"
+    r"drop.?out|탈락|groups?\b|집단|군\b)",
+    re.I,
+)
+SENTENCE = re.compile(r"(?<=[.!?다])\s+")
+MAX_KEY = 45
+MAX_TABLE = 30
+
+
+def brief(pages: list[str]) -> str:
+    """Abstract plus method and result sentences, each prefixed with its page."""
+    out = []
+    lowered = [t.lower() for t in pages]
+    start = next((i for i, t in enumerate(lowered[:12]) if re.search(r"abstract|초록|요약|summary", t)), 0)
+    at = re.search(r"abstract|초록|요약|summary", lowered[start])
+    out.append(f"== 초록 ==\n[{start + 1}쪽] {pages[start][at.start() if at else 0:][:2600]}")
+    method = next((i for i, t in enumerate(lowered) if re.search(r"\bmethods?\b|material and|연구\s?방법|연구방법", t)), 0)
+    end = next((i for i, t in enumerate(lowered) if i > method and re.search(r"\bdiscussion\b|논의|고찰", t)), len(pages) - 1)
+    keys, tables = [], []
+    for i in range(method, end + 1):
+        for sentence in SENTENCE.split(pages[i]):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            if "±" in sentence and len(tables) < MAX_TABLE:
+                tables.append(f"[{i + 1}쪽] {sentence[:420]}")
+            elif KEY.search(sentence) and len(keys) < MAX_KEY:
+                keys.append(f"[{i + 1}쪽] {sentence[:320]}")
+    out.append("== 연구방법 핵심 문장 ==\n" + "\n".join(keys))
+    out.append("== 표·수치 ==\n" + "\n".join(tables))
+    return "\n\n".join(out)
+
+
 def page_list(spec: str | None, count: int) -> list[int]:
     if not spec:
         return list(range(1, count + 1))
@@ -166,6 +203,8 @@ def main(argv=None):
     show = sub.add_parser("show")
     show.add_argument("id")
     show.add_argument("--pages")
+    short = sub.add_parser("brief")
+    short.add_argument("id")
     for name in ("check", "save"):
         p = sub.add_parser(name)
         p.add_argument("file")
@@ -179,6 +218,10 @@ def main(argv=None):
         pages = paper_pages(library, args.id)
         for n in page_list(args.pages, len(pages)):
             print(f"[{n}쪽]\n{pages[n - 1]}\n")
+        return
+
+    if args.cmd == "brief":
+        print(brief(paper_pages(library, args.id)))
         return
 
     details = read_details(args.file)

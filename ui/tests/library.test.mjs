@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   classify,
   buildMeta,
+  cardFacts,
   detailRows,
   detectDoi,
   findPhrase,
@@ -174,4 +175,28 @@ test("broken characters from PDF text are dropped so the text can be saved", () 
   assert.equal(tidy, "근력 증가 끝");
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(tidy)));
   assert.equal(tidyPageText("𝑥 값"), "𝑥 값");
+});
+
+test("a paper card shows the study's size, schedule, EMS settings and conclusion at a glance", () => {
+  const f = (value) => ({ value, page: 1, quote: "q" });
+  const facts = cardFacts({
+    fields: {
+      sample_size: f(75),
+      weeks: f(26),
+      sessions_per_week: f("주 한 번"),
+      frequency_hz: f(85),
+      pulse_width_us: f(350),
+      on_off: f("4초 자극, 4초 휴식"),
+      session_min: f(20),
+      conclusion: f("근육량이 늘었다"),
+    },
+  }, true);
+  assert.equal(facts.sampleSize, "75");
+  assert.deepEqual(facts.schedule, ["26주", "주 한 번", "1회 20분"]);
+  assert.deepEqual(facts.protocol, ["85Hz", "350µs", "4초 자극, 4초 휴식"]);
+  assert.equal(facts.finding, "근육량이 늘었다");
+  assert.deepEqual(cardFacts({ fields: { weeks: f(8) } }, false).schedule, ["8 wk"]);
+  assert.equal(cardFacts({ fields: { sample_size: f("30 (운동군 15명, 통제군 15명)") } }, true).sampleSize, "30");
+  assert.equal(cardFacts({ fields: { sample_size: f("약 마흔 명") } }, true).sampleSize, undefined);
+  assert.deepEqual(cardFacts(undefined, true), { sampleSize: undefined, schedule: [], protocol: [], finding: undefined });
 });

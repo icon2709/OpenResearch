@@ -312,6 +312,12 @@ fn is_dashboard_url(url: &str, origin: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
+/// What the dashboard sends (ui/src/libraryWindow.ts) to open 논문 서재 in its own window.
+#[cfg_attr(not(desktop_app), allow(dead_code))]
+const LIBRARY_WINDOW_MESSAGE: &str = "window:library";
+#[cfg_attr(not(desktop_app), allow(dead_code))]
+const LIBRARY_WINDOW_TITLE: &str = "논문 서재 — PreLab";
+
 /// Schemes a pop-up may hand to the system browser. A browser asks before
 /// launching the app behind any other scheme (`ssh:`, `vscode:`); `open` would not.
 #[cfg_attr(not(desktop_app), allow(dead_code))]
@@ -608,6 +614,9 @@ mod imp {
     enum UserEvent {
         ServerReady,
         LoadTimedOut,
+        /// The dashboard asked for 논문 서재 in its own window.
+        #[cfg(not(target_os = "linux"))]
+        OpenLibrary,
         #[cfg(target_os = "macos")]
         Menu(MenuId),
         #[cfg(not(target_os = "macos"))]
@@ -799,9 +808,13 @@ mod imp {
             let window = window.clone();
             #[cfg(windows)]
             let proxy = event_loop.create_proxy();
+            let library_proxy = event_loop.create_proxy();
             move |request| {
                 let message = request.body().as_str();
                 match message {
+                    super::LIBRARY_WINDOW_MESSAGE => {
+                        let _ = library_proxy.send_event(UserEvent::OpenLibrary);
+                    }
                     "titlebar:drag" => {
                         let _ = window.drag_window();
                     }
@@ -857,10 +870,13 @@ mod imp {
         add_confirm_panel(&webview);
 
         let mut quit = Quit::No;
+        // 논문 서재's own window, while it is open. Dropping it closes it.
+        #[cfg(not(target_os = "linux"))]
+        let mut library: Option<(Rc<Window>, WebView)> = None;
         // What the loaded page was last told; a new page starts unmaximized.
         #[cfg(windows)]
         let mut page_maximized = false;
-        event_loop.run(move |event, _, control_flow| match event {
+        event_loop.run(move |event, target, control_flow| match event {
             Event::NewEvents(StartCause::Init) => {
                 *control_flow = ControlFlow::Wait;
                 #[cfg(target_os = "macos")]
@@ -880,6 +896,27 @@ mod imp {
             Event::UserEvent(UserEvent::ServerReady) if matches!(quit, Quit::No) => {
                 let _ = webview.load_url(&format!("{origin}/"));
             }
+            #[cfg(not(target_os = "linux"))]
+            Event::UserEvent(UserEvent::OpenLibrary) if matches!(quit, Quit::No) => {
+                if let Some((library_window, _)) = &library {
+                    library_window.set_minimized(false);
+                    library_window.set_visible(true);
+                    library_window.set_focus();
+                } else {
+                    library = open_library_window(target, &origin);
+                }
+            }
+            #[cfg(not(target_os = "linux"))]
+            Event::WindowEvent {
+                window_id,
+                event: WindowEvent::CloseRequested,
+                ..
+            } if library
+                .as_ref()
+                .is_some_and(|(library_window, _)| library_window.id() == window_id) =>
+            {
+                library = None;
+            }
             // A window that never appears is worse than a blank one.
             Event::UserEvent(UserEvent::LoadTimedOut)
                 if matches!(quit, Quit::No) && !shown.replace(true) =>
@@ -890,6 +927,7 @@ mod imp {
             }
             #[cfg(windows)]
             Event::UserEvent(UserEvent::Close) => {
+                library = None;
                 begin_quit(&mut quit, &window, &webview, control_flow);
             }
             #[cfg(windows)]
@@ -907,6 +945,7 @@ mod imp {
             }
             #[cfg(target_os = "macos")]
             Event::UserEvent(UserEvent::Menu(id)) if id == quit_item.id() => {
+                library = None;
                 begin_quit(&mut quit, &window, &webview, control_flow);
             }
             #[cfg(target_os = "macos")]
@@ -940,6 +979,61 @@ mod imp {
             }
             _ => {}
         })
+    }
+
+    /// 논문 서재 in a window of its own, beside PreLab's main window. It lives
+    /// only as long as the app: closing it drops it, and quitting closes it.
+    #[cfg(not(target_os = "linux"))]
+    fn open_library_window(
+        target: &tao::event_loop::EventLoopWindowTarget<UserEvent>,
+        origin: &str,
+    ) -> Option<(Rc<Window>, WebView)> {
+        let window = WindowBuilder::new()
+            .with_title(super::LIBRARY_WINDOW_TITLE)
+            .with_inner_size(LogicalSize::new(1440.0, 900.0))
+            .with_min_inner_size(LogicalSize::new(900.0, 600.0))
+            .build(target);
+        let window = match window {
+            Ok(window) => Rc::new(window),
+            Err(err) => {
+                crate::show_error_dialog(&format!("Could not open the library window: {err}"));
+                return None;
+            }
+        };
+        let replaced = Rc::new(RefCell::new(HashMap::new()));
+        let webview = WebViewBuilder::new()
+            .with_url(format!("{origin}/library"))
+            .with_accept_first_mouse(true)
+            .with_initialization_script("window.__ORX_DESKTOP__ = true;")
+            .with_new_window_req_handler(|url, _features| {
+                if super::opens_in_browser(&url) {
+                    crate::browser::open_browser(&url);
+                }
+                NewWindowResponse::Deny
+            })
+            .with_download_started_handler({
+                let window = window.clone();
+                let replaced = replaced.clone();
+                move |url, path| choose_download_path(&window, url, path, &replaced)
+            })
+            .with_download_completed_handler(move |url, _path, success| {
+                finish_replacing(&url, success, &replaced)
+            })
+            .with_document_title_changed_handler({
+                let window = window.clone();
+                move |title| window.set_title(&title)
+            })
+            .build(&*window);
+        match webview {
+            Ok(webview) => {
+                window.set_focus();
+                Some((window, webview))
+            }
+            Err(err) => {
+                crate::show_error_dialog(&format!("Could not open the library view: {err}"));
+                None
+            }
+        }
     }
 
     fn begin_quit(

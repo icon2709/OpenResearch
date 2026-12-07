@@ -323,6 +323,7 @@ export interface DetailResult {
   group?: string;
   before?: string;
   after?: string;
+  change?: string;
   p?: string;
   page: number;
   quote: string;
@@ -348,4 +349,43 @@ export function detailRows(details: PaperDetails | null | undefined, korean: boo
 /** A few words from the start of a sentence, for the PDF viewer's find. */
 export function findPhrase(quote: string): string {
   return quote.split(/\s+/).filter(Boolean).slice(0, 3).join(" ");
+}
+
+export interface CardFacts {
+  sampleSize?: string;
+  schedule: string[];
+  protocol: string[];
+  finding?: string;
+}
+
+/** The few study details a paper card shows at a glance. Numbers get their
+ * unit; values written out in words are shown as written. */
+export function cardFacts(details: PaperDetails | null | undefined, korean: boolean): CardFacts {
+  const fields = details?.fields ?? {};
+  const get = (key: string) => {
+    const value = fields[key]?.value;
+    return value === undefined || value === null || value === "" ? undefined : value;
+  };
+  const unit = (key: string, ko: (n: number) => string, en: (n: number) => string) => {
+    const value = get(key);
+    if (value === undefined) return [];
+    return [typeof value === "number" ? (korean ? ko(value) : en(value)) : String(value)];
+  };
+  const sampleSize = get("sample_size");
+  const finding = get("conclusion");
+  return {
+    // The card has room for the count only; the full value is in the details.
+    sampleSize: String(sampleSize ?? "").match(/^\s*(\d+)/)?.[1],
+    schedule: [
+      ...unit("weeks", (n) => `${n}주`, (n) => `${n} wk`),
+      ...unit("sessions_per_week", (n) => `주 ${n}회`, (n) => `${n}×/wk`),
+      ...unit("session_min", (n) => `1회 ${n}분`, (n) => `${n} min`),
+    ],
+    protocol: [
+      ...unit("frequency_hz", (n) => `${n}Hz`, (n) => `${n}Hz`),
+      ...unit("pulse_width_us", (n) => `${n}µs`, (n) => `${n}µs`),
+      ...unit("on_off", String, String),
+    ],
+    finding: finding === undefined ? undefined : String(finding),
+  };
 }

@@ -34,8 +34,8 @@ python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body el
 대상자 수, EMS 조건(주파수·펄스 폭·자극/휴식·강도), 기간, 결과 수치를 논문마다 정리해 앱의 "연구 정보"에
 보이게 한다. AI가 논문을 읽으므로 사용량이 든다. 사용자가 정리할 논문을 정해 요청했을 때만 한다.
 
-1. 본문을 쪽 번호와 함께 읽는다. 긴 학위논문은 초록·연구방법·결과 표가 있는 쪽만 고른다.
-   `library_details.py show <id> --pages 1-3,20`
+1. 먼저 `library_details.py brief <id>`로 초록과 연구방법·수치 문장만 읽는다(사용량이 적다).
+   모자라면 결과 표가 있는 쪽만 골라 본문을 읽는다: `library_details.py show <id> --pages 1-3,20`
 2. 정리 파일(JSON)을 만든다. 항목은 정해진 것만 쓴다:
    `purpose, design, subjects, sample_size, age, gender, groups, ems_type, device, frequency_hz,
    pulse_width_us, on_off, intensity, session_min, sessions_per_week, weeks, exercise, measures, conclusion`.
@@ -45,6 +45,7 @@ python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body el
     "results": [{"measure": "골밀도", "group": "주 1회군", "before": "1.0983 ± .06", "after": "1.1100 ± .07",
                  "p": "***", "page": 45, "quote": "<표의 그 줄 그대로>"}]}
    ```
+   - 논문이 사후값 대신 변화량만 싣는다면 `after` 대신 `change`에 적는다(사후값을 계산해 만들지 않는다).
    - `quote`는 `show`가 보여 준 본문에서 그대로 옮긴다. 값에 든 숫자는 모두 그 문장 안에 있어야 한다.
      더하거나 나눠 새로 만든 숫자(예: 탈락자 합계)는 적지 않는다.
    - 논문에 없는 항목은 빼 둔다. EMS 연구가 아니면 EMS 항목을 비운다.

@@ -1356,5 +1356,16 @@
   "library_details_group": "Group",
   "library_details_before": "Before",
   "library_details_after": "After",
-  "library_details_note": "Organized by {by} on {date}. Every value was checked automatically against the sentence it came from; click a page to see it. Compare with the PDF before citing."
+  "library_details_change": "Change",
+  "library_details_note": "Organized by {by} on {date}. Every value was checked automatically against the sentence it came from; click a page to see it. Compare with the PDF before citing.",
+  "library_collections": "Collections",
+  "library_all": "All",
+  "library_only_details": "Only papers with study details",
+  "library_block_intervention": "Intervention",
+  "library_block_design": "Design",
+  "library_block_protocol": "EMS settings",
+  "library_block_finding": "Key finding",
+  "library_back": "Back to list",
+  "library_clear": "Clear filters",
+  "library_sample": "n={count}"
 }

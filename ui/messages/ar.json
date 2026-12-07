@@ -1356,5 +1356,16 @@
   "library_details_group": "المجموعة",
   "library_details_before": "قبل",
   "library_details_after": "بعد",
-  "library_details_note": "نظّمه {by} في {date}. فُحصت كل قيمة آليًا مقابل الجملة التي أُخذت منها؛ انقر رقم الصفحة لرؤيتها. قارن بملف PDF قبل الاقتباس."
+  "library_details_change": "التغير",
+  "library_details_note": "نظّمه {by} في {date}. فُحصت كل قيمة آليًا مقابل الجملة التي أُخذت منها؛ انقر رقم الصفحة لرؤيتها. قارن بملف PDF قبل الاقتباس.",
+  "library_collections": "المجموعات",
+  "library_all": "الكل",
+  "library_only_details": "الأوراق التي لها بيانات الدراسة فقط",
+  "library_block_intervention": "التدخل",
+  "library_block_design": "التصميم",
+  "library_block_protocol": "إعدادات EMS",
+  "library_block_finding": "النتيجة الرئيسية",
+  "library_back": "العودة إلى القائمة",
+  "library_clear": "مسح عوامل التصفية",
+  "library_sample": "n={count}"
 }

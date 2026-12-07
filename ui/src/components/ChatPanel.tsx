@@ -68,6 +68,7 @@ import {
   TriangleAlert,
   Users,
   X,
+  ExternalLink,
 } from "lucide-react";
 import {
   memo,
@@ -179,6 +180,7 @@ import { LitSourcesList } from "./LitSourcesPicker";
 import { ChatImageScope, Md } from "./Md";
 import { PlanStrip } from "./PlanStrip";
 import { SETTINGS_NAV, harnessSetupPath, type SettingsTab } from "./SettingsPage";
+import { openLibraryWindow } from "../libraryWindow";
 import { SkillMenu } from "./SkillMenu";
 import { FileMentionMenu } from "./FileMentionMenu";
 import { ComposerSkillChips, MessageWithChips, skillMarginSpaces } from "./SkillChips";
@@ -6286,10 +6288,11 @@ export function ChatPanel({
             key={item.id}
             className={`rail-nav-item flex items-center gap-2.5 py-[7px] px-2.5 text-base text-text rounded-md text-start [&:hover:not(.active)]:bg-surface [&.active]:bg-panel [&.active]:font-medium ${mainView !== "chat" && mainView !== "skills" && item.activeTabs.includes(mainView) ? "active" : ""}`}
             data-onboarding={item.id === "compute" ? "nav-compute" : undefined}
-            onClick={() => onSelectMainView(item.id)}
+            onClick={() => (item.id === "library" ? openLibraryWindow() : onSelectMainView(item.id))}
           >
             {item.icon}
             {item.label()}
+            {item.id === "library" && <ExternalLink size={12} className="ms-auto text-muted" aria-hidden />}
           </button>
         ))}
       </nav>

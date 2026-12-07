@@ -1356,5 +1356,16 @@
   "library_details_group": "گروه",
   "library_details_before": "پیش",
   "library_details_after": "پس",
-  "library_details_note": "{by} در {date} مرتب کرد. هر مقدار به‌طور خودکار با جمله منبعش سنجیده شد؛ برای دیدن آن روی شماره صفحه بزنید. پیش از استناد با PDF مقایسه کنید."
+  "library_details_change": "تغییر",
+  "library_details_note": "{by} در {date} مرتب کرد. هر مقدار به‌طور خودکار با جمله منبعش سنجیده شد؛ برای دیدن آن روی شماره صفحه بزنید. پیش از استناد با PDF مقایسه کنید.",
+  "library_collections": "مجموعه‌ها",
+  "library_all": "همه",
+  "library_only_details": "فقط مقاله‌های دارای اطلاعات پژوهش",
+  "library_block_intervention": "مداخله",
+  "library_block_design": "طرح",
+  "library_block_protocol": "تنظیمات EMS",
+  "library_block_finding": "یافته اصلی",
+  "library_back": "بازگشت به فهرست",
+  "library_clear": "پاک کردن فیلترها",
+  "library_sample": "n={count}"
 }

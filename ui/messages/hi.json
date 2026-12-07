@@ -1356,5 +1356,16 @@
   "library_details_group": "समूह",
   "library_details_before": "पहले",
   "library_details_after": "बाद",
-  "library_details_note": "{by} द्वारा {date} को व्यवस्थित। हर मान को उसके स्रोत वाक्य से स्वतः जाँचा गया; देखने के लिए पृष्ठ पर क्लिक करें। उद्धरण से पहले PDF से मिलाएँ।"
+  "library_details_change": "परिवर्तन",
+  "library_details_note": "{by} द्वारा {date} को व्यवस्थित। हर मान को उसके स्रोत वाक्य से स्वतः जाँचा गया; देखने के लिए पृष्ठ पर क्लिक करें। उद्धरण से पहले PDF से मिलाएँ।",
+  "library_collections": "संग्रह",
+  "library_all": "सभी",
+  "library_only_details": "केवल अध्ययन विवरण वाले पेपर",
+  "library_block_intervention": "हस्तक्षेप",
+  "library_block_design": "डिज़ाइन",
+  "library_block_protocol": "EMS सेटिंग",
+  "library_block_finding": "मुख्य निष्कर्ष",
+  "library_back": "सूची पर वापस",
+  "library_clear": "फ़िल्टर हटाएँ",
+  "library_sample": "n={count}"
 }

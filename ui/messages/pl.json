@@ -1356,5 +1356,16 @@
   "library_details_group": "Grupa",
   "library_details_before": "Przed",
   "library_details_after": "Po",
-  "library_details_note": "Opracowane przez {by} dnia {date}. Każdą wartość automatycznie sprawdzono ze zdaniem źródłowym; kliknij stronę, aby je zobaczyć. Przed cytowaniem porównaj z PDF."
+  "library_details_change": "Zmiana",
+  "library_details_note": "Opracowane przez {by} dnia {date}. Każdą wartość automatycznie sprawdzono ze zdaniem źródłowym; kliknij stronę, aby je zobaczyć. Przed cytowaniem porównaj z PDF.",
+  "library_collections": "Kolekcje",
+  "library_all": "Wszystko",
+  "library_only_details": "Tylko prace z danymi badania",
+  "library_block_intervention": "Interwencja",
+  "library_block_design": "Schemat",
+  "library_block_protocol": "Parametry EMS",
+  "library_block_finding": "Główny wynik",
+  "library_back": "Wróć do listy",
+  "library_clear": "Wyczyść filtry",
+  "library_sample": "n={count}"
 }
