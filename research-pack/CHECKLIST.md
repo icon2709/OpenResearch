@@ -12,11 +12,11 @@
 - [x] **[나]** 도구 설치: pandoc(워드), tectonic(PDF), uv
 - [x] **[나]** KCI 인증키 저장 (`~/.config/research-pack/keys.json`, 본인만 읽기)
   - 키는 신청한 인터넷(IP)에서만 됩니다. 다른 와이파이에서는 국내 검색이 거절될 수 있습니다.
-- [x] **[AI]** PreLab 앱 만들기: study 스킬 8개와 논문 틀 2개가 앱 안에 들어 있음 (`dist/PreLab.app`)
+- [x] **[AI]** PreLab 앱 만들기: study 스킬 8개와 논문 틀 2개가 앱 안에 들어 있음 (응용 프로그램 폴더의 PreLab)
   - 스킬을 고친 뒤에는 앱을 다시 빌드해야 반영됩니다(README의 빌드 명령).
   - PreLab은 공식 OpenResearch 앱과 폴더를 나눠 씁니다(`~/.config/prelab`, `~/.local/share/prelab`).
 - [x] **[AI]** 앱 실행 환경(맥 기본 Python 3.9, 좁은 PATH)에서 모든 스크립트가 도는지 확인
-- [ ] **[나]** `dist/PreLab.app`을 엽니다. 응용 프로그램 폴더로 옮겨 두어도 됩니다.
+- [x] **[AI]** PreLab을 응용 프로그램 폴더로 옮김 (`/Applications/PreLab.app`). Launchpad나 Spotlight에서 PreLab으로 엽니다.
 - [x] **[나]** 앱 안의 AI: 처음 화면의 "코딩 에이전트 선택"에서 Claude Code가 이미 로그인된 상태로 나옵니다(구독).
   - 사용량은 로그인한 Claude 계정에서 나갑니다.
 - [ ] **[나]** 처음 화면 두 단계를 마칩니다(Claude Code 선택 → 계속).

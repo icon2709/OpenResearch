@@ -41,7 +41,13 @@ PreLab 앱에는 study 스킬 8개와 논문 틀 2개가 들어 있습니다. �
 ./scripts/build-macos-app.sh
 ```
 
-결과: `dist/PreLab.app`. `install.sh`는 공식 OpenResearch 앱에 넣을 때만 씁니다.
+결과: `dist/PreLab.app`. 앱을 끈 뒤 이것으로 응용 프로그램 폴더의 PreLab을 바꿉니다.
+
+```bash
+rm -rf /Applications/PreLab.app && mv dist/PreLab.app /Applications/
+```
+
+`install.sh`는 공식 OpenResearch 앱에 넣을 때만 씁니다.
 
 ## 테스트
 
