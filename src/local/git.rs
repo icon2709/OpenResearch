@@ -775,7 +775,7 @@ fn create_initial_commit(
                 "--no-gpg-sign",
                 "--allow-empty",
                 "-m",
-                "Initialize OpenResearch project",
+                "Initialize PreLab project",
             ],
         )?;
         Ok(())
