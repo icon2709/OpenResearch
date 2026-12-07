@@ -1,7 +1,7 @@
-// Rasterize the OpenResearch brand mark to a transparent-corner RGBA PNG.
+// Rasterize the PreLab brand mark to a transparent-corner RGBA PNG.
 //
-// Source of truth for the shapes is ui/public/favicon.svg (a red squircle with
-// a white right-triangle). QuickLook/`sips` flatten SVG transparency onto white,
+// Source of truth for the shapes is ui/public/favicon.svg (a teal squircle with
+// four white dots rising to a large one). QuickLook/`sips` flatten SVG transparency onto white,
 // so we draw the geometry directly and emit straight-alpha RGBA — giving clean
 // transparent corners for both the CLI Dock icon and the macOS .app iconset.
 //
@@ -22,9 +22,10 @@ const SS = 4; // supersample factor per axis (anti-aliasing)
 // squircle inset within the canvas (macOS-icon-style padding), scaled to N
 const s = N / 1024;
 const X = 88 * s, Y = 88 * s, W = 848 * s, H = 848 * s, R = 188 * s;
-// brand triangle (favicon path, translate 88 + scale 8.48), right angle at B
-const A = [218.38 * s, 230.31 * s], B = [218.38 * s, 805.62 * s], C = [793.69 * s, 805.62 * s];
-const RED = [0x9a, 0x20, 0x36];
+// brand dots (favicon circles, translate 88 + scale 8.48): [cx, cy, r, opacity]
+const DOTS = [[23, 77, 6.5, 0.45], [38, 63, 7.5, 0.65], [53, 50, 8.5, 0.85], [72, 31, 15, 1]]
+  .map(([cx, cy, r, a]) => [(88 + cx * 8.48) * s, (88 + cy * 8.48) * s, r * 8.48 * s, a]);
+const TEAL = [0x0f, 0x6b, 0x62];
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 function inSquircle(px, py) {
@@ -32,14 +33,12 @@ function inSquircle(px, py) {
   const dx = px - cx, dy = py - cy;
   return dx * dx + dy * dy <= R * R;
 }
-function edge(p, a, b) {
-  return (p[0] - b[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (p[1] - b[1]);
-}
-function inTriangle(px, py) {
-  const p = [px, py];
-  const d1 = edge(p, A, B), d2 = edge(p, B, C), d3 = edge(p, C, A);
-  const neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
-  return !(neg && pos);
+function dotAlpha(px, py) {
+  for (const [cx, cy, r, a] of DOTS) {
+    const dx = px - cx, dy = py - cy;
+    if (dx * dx + dy * dy <= r * r) return a;
+  }
+  return 0;
 }
 
 const raw = Buffer.alloc(N * (N * 4 + 1)); // +1 filter byte per row
@@ -51,8 +50,13 @@ for (let y = 0; y < N; y++) {
     for (let sy = 0; sy < SS; sy++) {
       for (let sx = 0; sx < SS; sx++) {
         const px = x + (sx + 0.5) / SS, py = y + (sy + 0.5) / SS;
-        if (inTriangle(px, py)) { r += 255; g += 255; b += 255; cov++; }
-        else if (inSquircle(px, py)) { r += RED[0]; g += RED[1]; b += RED[2]; cov++; }
+        if (inSquircle(px, py)) {
+          const a = dotAlpha(px, py); // white dot over teal
+          r += TEAL[0] + (255 - TEAL[0]) * a;
+          g += TEAL[1] + (255 - TEAL[1]) * a;
+          b += TEAL[2] + (255 - TEAL[2]) * a;
+          cov++;
+        }
       }
     }
     const S = SS * SS;
