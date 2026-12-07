@@ -17,6 +17,8 @@ import {
   parseFileName,
   paperCategories,
   pagesToIndex,
+  needsCheck,
+  localDate,
   taxonomyLabel,
 } from "../src/library.ts";
 
@@ -249,4 +251,17 @@ test("a paper is read from its PDF when it has no stored text worth keeping", as
   assert.deepEqual(await pagesToIndex({ indexed: true }, async () => ["", " "], pdf), ["pdf.js 글자"]);
   const failing = async () => { throw new Error("offline"); };
   assert.deepEqual(await pagesToIndex({ indexed: true }, failing, pdf), ["pdf.js 글자"]);
+});
+
+test("only study details no person has checked yet still need a check", () => {
+  assert.equal(needsCheck({ details: { checked_by_person: false } }), true);
+  assert.equal(needsCheck({ details: {} }), true);
+  assert.equal(needsCheck({ details: { checked_by_person: true } }), false);
+  assert.equal(needsCheck({ details: null }), false);
+  assert.equal(needsCheck({}), false);
+});
+
+test("the check date is the person's own calendar day", () => {
+  assert.equal(localDate(new Date(2026, 11, 8, 23, 59)), "2026-12-08");
+  assert.equal(localDate(new Date(2026, 0, 5, 0, 1)), "2026-01-05");
 });
