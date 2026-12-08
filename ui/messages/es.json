@@ -1496,5 +1496,12 @@
   "operator_shares_open": "View",
   "operator_shares_download": "Download",
   "operator_shares_not_here": "{count} files kept on the member's computer",
-  "operator_shares_pick": "Pick a file on the left to see it here."
+  "operator_shares_pick": "Pick a file on the left to see it here.",
+  "shared_library_send": "Send library to members",
+  "shared_library_sending": "Sending the library to members {percent}%",
+  "shared_library_receiving": "Receiving the operator's library {percent}%",
+  "shared_library_current": "{papers} items from the operator's library are here (up to date).",
+  "shared_library_sent": "Library sent to members: {papers} items, {size} · {date}",
+  "shared_library_never": "The library has not been sent to members yet. After adding or editing papers, press this and members' PreLab will pick it up.",
+  "shared_library_retry": "Try again"
 }

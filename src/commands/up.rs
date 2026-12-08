@@ -513,6 +513,10 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/project-path/pick", post(pick_project_folder))
         .route("/api/library", get(library_list))
         .route("/api/library/import", post(library_import))
+        .route(
+            "/api/library/shared",
+            get(member_routes::library_shared_status).post(member_routes::library_shared_start),
+        )
         .route("/api/library/search", post(library_search))
         .route("/api/library/papers/{id}/file", get(library_paper_file))
         .route("/api/library/papers/{id}/index", post(library_index))

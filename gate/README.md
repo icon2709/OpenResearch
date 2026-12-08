@@ -53,6 +53,7 @@ Anthropic API 키로 대신 요청하고, 답마다 비용을 계산해 회원�
 | `src/app.mjs` | 주소별 처리와 Claude 중계 |
 | `src/store-*.mjs` | 저장소 (테스트는 메모리, AWS는 DynamoDB) |
 | `src/shares.mjs`, `src/blobs-*.mjs` | 운영자와 공유한 연구 파일 (테스트는 메모리, AWS는 S3) |
+| `src/library.mjs` | 회원에게 보내는 운영자 논문 서재 |
 | `src/lambda.mjs`, `template.yaml` | AWS Lambda 함수 주소(스트리밍) + DynamoDB |
 | `src/local.mjs` | 이 컴퓨터에서 시험할 때 |
 
@@ -90,6 +91,17 @@ node --test gate/test/*.test.mjs
   서버도 이 위치의 파일은 받지 않습니다.
 - 한 번에 300개, 50MB까지입니다. AI 대화는 공유하지 않습니다.
 - 설계: `docs/superpowers/specs/2026-12-09-prelab-share-design.md`
+
+## 운영자 논문 서재
+
+운영자가 논문 서재에서 [회원에게 서재 보내기]를 누르면 서재 목록(`library.json`), 논문 PDF,
+연구 정보(`details/`), 글자 파일(`text/`)이 같은 비공개 S3 저장소의 `library/` 아래에 올라갑니다.
+승인된 회원의 PreLab은 논문 서재를 열 때 새 서재가 있으면 알아서 받아 옵니다.
+
+- 파일은 내용(sha256)별로 3MB 조각으로 저장해, 다시 보낼 때 바뀐 파일만 올라갑니다.
+- 이 네 종류 말고 다른 파일(백업 폴더, 메모)은 서버가 받지 않습니다.
+- 회원이 직접 넣은 논문은 그대로 두고, 운영자 논문만 더하거나 바꿉니다.
+- 설계: `docs/superpowers/specs/2026-12-09-prelab-library-sync-design.md`
 
 ## 지우기
 

@@ -2,6 +2,7 @@
 //! approval list, passed through to the members gate.
 
 use super::*;
+use crate::local::library_sync;
 use crate::local::member::{self, GateError};
 use crate::local::share;
 
@@ -158,4 +159,18 @@ pub(super) async fn operator_share_file(
         header::HeaderValue::from_static("private, no-store"),
     );
     Ok(response)
+}
+
+// --- 운영자 논문 서재 (local::library_sync) -----------------------------------
+
+/// The operator's library as the 논문 서재 page sees it: sent (operator) or
+/// published and received (member), and the running send/receive.
+pub(super) async fn library_shared_status() -> ApiResult {
+    Ok(Json(library_sync::status().await))
+}
+
+/// Starts sending (operator) or receiving (member) in the background.
+pub(super) async fn library_shared_start() -> ApiResult {
+    library_sync::start().map_err(gate_failure)?;
+    Ok(Json(library_sync::status().await))
 }

@@ -108,7 +108,9 @@ Resources:
                     kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
-                Resource: !Sub ${Shares.Arn}/shares/*
+                Resource:
+                  - !Sub ${Shares.Arn}/shares/*
+                  - !Sub ${Shares.Arn}/library/*
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !GetAtt Shares.Arn

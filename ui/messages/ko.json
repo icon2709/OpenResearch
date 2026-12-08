@@ -1496,5 +1496,12 @@
   "operator_shares_open": "보기",
   "operator_shares_download": "내려받기",
   "operator_shares_not_here": "회원 컴퓨터에만 있는 파일 {count}개",
-  "operator_shares_pick": "왼쪽에서 파일을 고르면 여기에 보입니다."
+  "operator_shares_pick": "왼쪽에서 파일을 고르면 여기에 보입니다.",
+  "shared_library_send": "회원에게 서재 보내기",
+  "shared_library_sending": "회원에게 서재를 보내는 중 {percent}%",
+  "shared_library_receiving": "운영자 서재를 받는 중 {percent}%",
+  "shared_library_current": "운영자 서재 {papers}건을 받아 두었습니다 (최신).",
+  "shared_library_sent": "회원에게 보낸 서재: {papers}건, {size} · {date}",
+  "shared_library_never": "아직 회원에게 서재를 보내지 않았습니다. 논문을 넣거나 고친 뒤 누르면 회원 PreLab이 알아서 받아 갑니다.",
+  "shared_library_retry": "다시 시도"
 }

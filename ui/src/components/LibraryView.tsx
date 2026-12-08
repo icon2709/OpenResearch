@@ -33,6 +33,7 @@ import {
 } from "../library";
 import { indexPapers, indexProgress, subscribeIndex } from "../libraryIndexer";
 import { MediaToolbarSlot } from "./mediaToolbar";
+import { SharedLibrary } from "./SharedLibrary";
 import { Badge, Button, ButtonLink, Input, LoadingRow, Spinner } from "./ui";
 
 const PdfPreview = lazy(() => import("./PdfPreview"));
@@ -282,6 +283,7 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
         )}
         {importError && <p className="mt-3 mb-0 text-sm whitespace-pre-wrap text-accent-red">{importError}</p>}
         {report && <ImportNotice report={report} onClose={() => setReport(null)} />}
+        {!remote && <SharedLibrary libraryKey={LIBRARY_KEY} />}
       </header>
 
       {list.isPending ? (

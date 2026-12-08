@@ -28,6 +28,7 @@ pub mod k8s;
 pub mod latex;
 pub mod latex_templates;
 pub mod library;
+pub mod library_sync;
 pub mod local_models;
 pub mod localrun;
 pub mod member;

@@ -2437,6 +2437,14 @@ export const setLibraryChecked = (id: string, checked: boolean, date: string) =>
 
 export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;
 
+// 운영자 논문 서재: the operator sends their library through the members gate;
+// a member's PreLab receives it (local::library_sync).
+export type { SharedLibraryJob, SharedLibraryStatus, SharedLibrarySummary } from "./components/sharedLibraryView";
+export const getSharedLibrary = (signal?: AbortSignal) =>
+  get<import("./components/sharedLibraryView").SharedLibraryStatus>("/api/library/shared", signal);
+export const startSharedLibrary = () =>
+  post<import("./components/sharedLibraryView").SharedLibraryStatus>("/api/library/shared");
+
 export const runSimulator = (input: import("./simulator").SimInput, signal?: AbortSignal) =>
   fetch("/api/simulator/run", {
     method: "POST",
