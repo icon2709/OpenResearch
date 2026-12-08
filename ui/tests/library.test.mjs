@@ -28,8 +28,8 @@ test("file names give the year and a readable title", () => {
     { year: 2010, title: "effects of whole body electromyostimulation on resting metabolic rate" },
   );
   assert.deepEqual(
-    parseFileName("2018_WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향 송정은 박사.pdf"),
-    { year: 2018, title: "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향" },
+    parseFileName("2018_WB-EMS 트레이닝 빈도에 따른 근력 변화 홍길동 박사.pdf"),
+    { year: 2018, title: "WB-EMS 트레이닝 빈도에 따른 근력 변화" },
   );
   assert.deepEqual(
     parseFileName("저주파_전기자극이_근력_및_근육두께_변화에_미치는_영향.pdf"),
@@ -78,7 +78,7 @@ test("short English terms match whole words only", () => {
 
 test("Korean papers are classified from Korean words", () => {
   const c = classify(
-    "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향",
+    "WB-EMS 트레이닝 빈도에 따른 근력 변화",
     "전신 전기근육자극 트레이닝 빈도에 따른 중년여성의 체지방, 골격근량, 근력 변화. 근력은 증가하였다. 체지방은 감소하였다.",
   );
   assert.ok(c.ems_tech.includes("wb_ems"));
@@ -109,12 +109,12 @@ test("unknown words and quoted phrases are searched as typed", () => {
 });
 
 test("paper details come from the file name, then the opening pages", () => {
-  const meta = buildMeta("2018_WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향 송정은 박사.pdf", [
-    "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향   전신 전기근육자극 트레이닝 빈도에 따른 중년여성의 근력 변화. 근력은 증가하였다. DOI: 10.1234/kjss.2018.01",
+  const meta = buildMeta("2018_WB-EMS 트레이닝 빈도에 따른 근력 변화 홍길동 박사.pdf", [
+    "WB-EMS 트레이닝 빈도에 따른 근력 변화   전신 전기근육자극 트레이닝 빈도에 따른 중년여성의 근력 변화. 근력은 증가하였다. DOI: 10.1234/kjss.2018.01",
     "체지방은 감소하였다. 체지방",
   ]);
   assert.equal(meta.year, 2018);
-  assert.equal(meta.title, "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향");
+  assert.equal(meta.title, "WB-EMS 트레이닝 빈도에 따른 근력 변화");
   assert.equal(meta.doi, "10.1234/kjss.2018.01");
   assert.equal(meta.lang, "ko");
   assert.equal(meta.material, false);
@@ -145,7 +145,7 @@ test("snippet text is split so the search words can be highlighted", () => {
 });
 
 test("Korean file names in decomposed form (as macOS may store them) read normally", () => {
-  const nfd = "2018_빈도 송정은 박사.pdf".normalize("NFD");
+  const nfd = "2018_빈도 홍길동 박사.pdf".normalize("NFD");
   const meta = buildMeta(nfd, [""]);
   assert.equal(meta.title, "빈도");
   assert.equal(buildMeta("[미하바디텍 사용설명서].pdf".normalize("NFD"), [""]).material, true);
