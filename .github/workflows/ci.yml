@@ -301,7 +301,7 @@ jobs:
               try { Invoke-RestMethod "$base/api/settings/ui-state" | Out-Null; $ready = $true; break } catch { Start-Sleep -Seconds 2 }
             }
             if (-not $ready) { Get-Content orx-up.log, orx-up.err; throw 'The installed orx did not start' }
-            $paths = Invoke-RestMethod "$base/api/project-path-status"
+            $paths = Invoke-RestMethod "$base/api/project-path/status"
             if (-not $paths.gitVersion) { throw 'The installed orx finds no Git' }
             $body = '{"design":"ancova2","mean_diff":8,"sd":25,"corr":0.85,"seed":1}'
             $sim = Invoke-RestMethod -Method Post "$base/api/simulator/run" -ContentType 'application/json' -Headers @{ Origin = $base } -Body $body
