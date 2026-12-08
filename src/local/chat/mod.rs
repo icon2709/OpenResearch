@@ -8352,6 +8352,14 @@ pub fn prepare_env(cmd: &mut tokio::process::Command) {
     {
         cmd.env("PYTHONUTF8", "1");
     }
+    // The Git PreLab's installer ships is not on the user's PATH, so Claude
+    // Code would fall back to PowerShell without being told where its bash is.
+    #[cfg(windows)]
+    if std::env::var_os("CLAUDE_CODE_GIT_BASH_PATH").is_none() {
+        if let Some(bash) = crate::local::bundled::runtime().git_bash() {
+            cmd.env("CLAUDE_CODE_GIT_BASH_PATH", bash);
+        }
+    }
 }
 
 #[cfg(test)]

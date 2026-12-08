@@ -15,9 +15,10 @@ description: "연구 프로젝트의 길잡이. 연구 주제를 전달받거나
   `.claude/skills/`, `.agents/skills/`, `.opencode/skills/`, `.cursor/skills/` 중 하나다.
   study 스킬의 스크립트는 모두 `<skills>/<스킬명>/scripts/`에 있다.
 - 명령은 세션 작업 폴더에서 실행되므로 스크립트는 항상 `python3 <skills>/…` 경로로 부른다.
-- **윈도우:** `python3`가 없다고 나오거나 Microsoft Store 창이 뜨면 모든 study 스킬의 `python3`를
+- **윈도우:** PreLab 윈도우 설치본에는 Python과 Git이 함께 들어 있어 `python3`가 그대로 된다.
+  그래도 `python3`가 없다고 나오거나 Microsoft Store 창이 뜨면 모든 study 스킬의 `python3`를
   `python`으로 바꿔 부른다(`python`도 없으면 `py -3`). 셋 다 없으면 설치를 시도하지 말고, 사용자에게
-  python.org에서 "Add python.exe to PATH"를 켜고 설치한 뒤 PreLab을 다시 열어 달라고 말한다.
+  PreLab 설치 파일을 다시 실행해 달라고 말한다.
   설치 안내에 `brew`가 나오면 윈도우에서는 `winget install`로 바꿔 안내한다(예: `winget install --id JohnMacFarlane.Pandoc -e`).
 
 ## 시작할 때마다

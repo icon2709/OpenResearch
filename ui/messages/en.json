@@ -271,7 +271,7 @@
   "onboarding_searching_alpha_xiv": "Searching alphaXiv…",
   "onboarding_selected": "Selected",
   "onboarding_setting_things_up": "Setting things up…",
-  "onboarding_no_agent_still_continue": "You can continue without an AI tool. The research simulator and library work right away; to chat with AI, set one up from the list above later.",
+  "onboarding_no_agent_still_continue": "You can continue without an AI tool. The research simulator and library work right away. To chat with AI, press Install next to Claude Code and sign in with your own Claude account; you don't need the other tools.",
   "onboarding_signed_in": "Signed in",
   "onboarding_step_1_of_2": "· Step 1 of 2",
   "onboarding_step_2_of_2": "· Step 2 of 2",

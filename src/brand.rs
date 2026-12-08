@@ -95,6 +95,21 @@ mod tests {
     }
 
     #[test]
+    fn windows_installer_ships_python_and_git_and_ci_installs_it() {
+        // Laid out where crate::local::bundled looks: <app>\runtime\{python,git}.
+        let iss = include_str!("../windows/PreLab.iss");
+        assert!(iss.contains(r#"Source: "{#SourceDir}\runtime\*"; DestDir: "{app}\runtime""#));
+        let ci = include_str!("../.github/workflows/ci.yml");
+        assert!(ci.contains(r"app-staging\runtime\python"));
+        assert!(ci.contains(r"app-staging\runtime\git"));
+        // A bare `python3` must reach the bundled one, not the Store alias.
+        assert!(ci.contains("python3.exe"));
+        // The installer is installed and started on the CI machine, not only built.
+        assert!(ci.contains("/VERYSILENT"));
+        assert!(ci.contains("/api/simulator/run"));
+    }
+
+    #[test]
     fn self_update_is_off() {
         const { assert!(!SELF_UPDATE) };
         assert!(!crate::updates::auto_update_eligible());

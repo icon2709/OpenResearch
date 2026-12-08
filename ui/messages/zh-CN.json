@@ -271,7 +271,7 @@
   "onboarding_searching_alpha_xiv": "正在搜索 alphaXiv…",
   "onboarding_selected": "已选择",
   "onboarding_setting_things_up": "正在设置…",
-  "onboarding_no_agent_still_continue": "没有 AI 工具也可以继续。研究模拟器和资料库可以直接使用；如需与 AI 对话，稍后可在上方列表中安装。",
+  "onboarding_no_agent_still_continue": "没有 AI 工具也可以继续。研究模拟器和资料库可以直接使用。如需与 AI 对话，请点击 Claude Code 旁的“安装”，并用你自己的 Claude 账号登录；其他工具无需安装。",
   "onboarding_signed_in": "已登录",
   "onboarding_step_1_of_2": "· 第 1 步，共 2 步",
   "onboarding_step_2_of_2": "· 第 2 步，共 2 步",

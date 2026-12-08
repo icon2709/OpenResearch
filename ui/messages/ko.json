@@ -271,7 +271,7 @@
   "onboarding_searching_alpha_xiv": "alphaXiv 검색 중…",
   "onboarding_selected": "선택됨",
   "onboarding_setting_things_up": "설정 중…",
-  "onboarding_no_agent_still_continue": "AI 도구가 없어도 계속할 수 있어요. 연구 시뮬레이터와 자료실은 바로 쓸 수 있고, AI와 대화하려면 나중에 위 목록에서 설치하세요.",
+  "onboarding_no_agent_still_continue": "AI 도구가 없어도 계속할 수 있어요. 연구 시뮬레이터와 자료실은 바로 쓸 수 있어요. AI와 대화하려면 Claude Code 옆 [설치]를 누르고 본인 Claude 계정으로 로그인하세요. 다른 도구는 설치하지 않아도 돼요.",
   "onboarding_signed_in": "로그인됨",
   "onboarding_step_1_of_2": "· 2단계 중 1단계",
   "onboarding_step_2_of_2": "· 2단계 중 2단계",
