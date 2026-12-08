@@ -49,6 +49,9 @@ rm -rf /Applications/PreLab.app && mv dist/PreLab.app /Applications/
 
 `install.sh`는 공식 OpenResearch 앱에 넣을 때만 씁니다.
 
+다른 맥에 설치하려면 `scripts/package-macos-app.sh`로 `dist/PreLab.dmg`를 만듭니다.
+순서와 준비물은 [docs/install-prelab-ko.md](../docs/install-prelab-ko.md)에 있습니다.
+
 ## 테스트
 
 ```bash

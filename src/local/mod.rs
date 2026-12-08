@@ -43,6 +43,7 @@ pub mod ray;
 pub mod research_pack;
 pub mod resolve;
 pub mod shell_env;
+pub mod simulator;
 pub mod skills;
 pub mod slurm;
 pub mod ssh;

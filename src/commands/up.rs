@@ -517,6 +517,8 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/library/papers/{id}/index", post(library_index))
         .route("/api/library/papers/{id}/text", get(library_text))
         .route("/api/library/papers/{id}/checked", post(library_checked))
+        .route("/api/simulator/run", post(simulator_run))
+        .route("/api/projects/{id}/simulator/save", post(simulator_save))
         .route("/api/git/install", post(install_git))
         .route("/api/projects", get(list_projects).post(create_project))
         .route(
@@ -1511,6 +1513,53 @@ async fn library_checked(
             .set_checked(&id, body.checked, &body.date)
             .map_err(bad_request)?;
         Ok(Json(json!({ "details": details })))
+    })
+    .await
+}
+
+async fn simulator_run(Json(input): Json<local::simulator::SimInput>) -> ApiResult {
+    blocking_api(move || {
+        let result = local::simulator::run(&input).map_err(bad_request)?;
+        Ok(Json(json!({
+            "result": result,
+            "designLabel": local::simulator::design_label(input.design),
+        })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct SimulatorSaveBody {
+    node: String,
+    input: local::simulator::SimInput,
+    #[serde(default)]
+    refs: std::collections::BTreeMap<String, String>,
+    /// The person's local time, `YYYY-MM-DDTHH:MM:SS`, as `sim_record.py` writes it.
+    created: String,
+}
+
+/// Run the simulation again from the same inputs and seed (the numbers on
+/// screen are not trusted) and record it in the project's `study/sim/`.
+async fn simulator_save(Path(id): Path<String>, Json(body): Json<SimulatorSaveBody>) -> ApiResult {
+    blocking_api(move || {
+        let project = Store::open()?
+            .get_local_project(&id)?
+            .ok_or_else(|| not_found("project"))?;
+        let result = local::simulator::run(&body.input).map_err(bad_request)?;
+        let sim_dir = local::files::files_dir(&project).join("study").join("sim");
+        let out = local::simulator::save(
+            &sim_dir,
+            &body.node,
+            &body.input,
+            &result,
+            &body.refs,
+            &body.created,
+        )
+        .map_err(bad_request)?;
+        Ok(Json(json!({
+            "path": out.to_string_lossy(),
+            "relative": format!("study/sim/{}", body.node),
+        })))
     })
     .await
 }

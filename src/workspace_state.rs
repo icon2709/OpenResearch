@@ -279,6 +279,7 @@ fn valid_location(location: &str) -> bool {
                             | "git"
                             | "storage"
                             | "library"
+                            | "simulator"
                     )
                 })
         }
