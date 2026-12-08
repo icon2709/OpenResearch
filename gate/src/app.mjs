@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { AccountError } from "./accounts.mjs";
-import { knownReply, refusalFor } from "./policy.mjs";
+import { checkedBetas, knownReply, refusalFor } from "./policy.mjs";
 import { costMicros, maxCostMicros } from "./pricing.mjs";
 import { SseUsage } from "./usage.mjs";
 
@@ -66,7 +66,7 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
     try {
       if (metered) {
         const member = await accounts.authorizeRelay(bearer(request));
-        const refusal = refusalFor(asked, request.headers.get("anthropic-beta") ?? "");
+        const refusal = refusalFor(asked);
         if (refusal) {
           console.warn("refused request", member.id, refusal);
           return anthropicError(403, "permission_error", refusal);
@@ -96,6 +96,12 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
     const headers = new Headers(request.headers);
     for (const name of DROPPED_REQUEST_HEADERS) headers.delete(name);
     headers.set("x-api-key", anthropicKey);
+    if (metered) {
+      const { kept, dropped } = checkedBetas(request.headers.get("anthropic-beta") ?? "");
+      if (dropped.length) console.warn("betas taken off", dropped.join(","));
+      if (kept.length) headers.set("anthropic-beta", kept.join(","));
+      else headers.delete("anthropic-beta");
+    }
     let reply;
     try {
       reply = await fetch(`${upstream}${url.pathname}${url.search}`, { method: request.method, headers, body });

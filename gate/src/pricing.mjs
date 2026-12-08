@@ -37,6 +37,10 @@ export function priceFor(model) {
   return best ? PRICES[best] : UNKNOWN;
 }
 
+// US-only processing, asked for per request or set as the workspace default,
+// costs 1.1x on every token.
+const US_ONLY = 1.1;
+
 // $10 per 1,000 searches.
 const WEB_SEARCH_MICROS = 10_000;
 
@@ -61,6 +65,7 @@ export function costMicros(model, usage = {}) {
   let total = input * inPrice + output * outPrice + read * price.cacheRead
     + fiveMinutes * inPrice * 1.25 + hour * inPrice * 2;
   if (usage.speed === "fast") total *= 2;
+  if (usage.inference_geo === "us") total *= US_ONLY;
   total += count(usage.server_tool_use?.web_search_requests) * WEB_SEARCH_MICROS;
   return Math.ceil(total - 1e-6);
 }
@@ -78,7 +83,8 @@ const TOKENS_PER_TOOL_RESULT = 100_000;
  * The most a request can cost before Anthropic has answered it, in millionths
  * of a dollar. A prompt never holds more tokens than its bytes, and the dearest
  * way to send them is as a 1-hour cache write (2x input). The output is all of
- * max_tokens. Held against the cap before the request is sent.
+ * max_tokens, and all of it may be US-only processing (1.1x). Held against the
+ * cap before the request is sent.
  */
 export function maxCostMicros({ model, bodyBytes = 0, maxTokens, fast = false, serverToolUses = 0 }) {
   const price = priceFor(model);
@@ -89,6 +95,8 @@ export function maxCostMicros({ model, bodyBytes = 0, maxTokens, fast = false, s
   const input = count(bodyBytes) + PROMPT_MARGIN_TOKENS;
   let total = input * inPrice * 2 + output * outPrice + uses * TOKENS_PER_TOOL_RESULT * inPrice;
   if (fast) total *= 2;
+  // The workspace may default to US-only processing, which the request cannot see.
+  total *= US_ONLY;
   total += uses * WEB_SEARCH_MICROS;
   return Math.ceil(total - 1e-6);
 }

@@ -25,12 +25,20 @@ Anthropic API 키로 대신 요청하고, 답마다 비용을 계산해 회원�
   별칭, 보조 작업, 하위 에이전트)을 이 모델로 고정합니다. 그래서 가벼운 보조 작업도 Opus 값으로 나갑니다.
 - 내용: 글, 생각(thinking), 회원 컴퓨터에서 도는 도구(tool_use / tool_result의 글). 그림, PDF,
   문서 첨부는 거절합니다.
-- 속도와 옵션: 일반 속도만. 빠른 모드(`speed`, fast 베타), 미국 전용 처리(`inference_geo`),
-  다른 모델로 넘기기(`fallbacks`), 서버 쪽 압축(compact 베타), 웹 검색·코드 실행 같은 Anthropic
+- 속도와 옵션: 일반 속도만. 빠른 모드(`speed`), 미국 전용 처리(`inference_geo`),
+  다른 모델로 넘기기(`fallbacks`), 서버 쪽 압축, 웹 검색·코드 실행 같은 Anthropic
   서버 도구, `mcp_servers`, `container`, `service_tier`는 거절합니다.
+- 베타 기능(`anthropic-beta`): Claude Code가 보내는 것으로 확인한 8개만 그대로 보내고, 나머지는
+  떼고 보냅니다(서버 기록에 `betas taken off`). 기능을 떼면 비용은 줄기만 하고, 그 기능이 꼭
+  필요한 요청은 Anthropic이 무료 오류로 돌려보냅니다.
 - 요청 항목은 정해 둔 목록(`src/policy.mjs`의 `ALLOWED_FIELDS`)만 받습니다. Claude Code가
   새 항목을 보내기 시작하면 그 요청은 거절되고 서버 기록에 `refused request`가 남습니다.
   그 항목의 값을 확인한 뒤 `policy.mjs`와 `pricing.mjs`를 함께 고쳐 열어 주세요.
+- Anthropic 작업 공간 기본 설정이 "미국 전용 처리"이면 모든 요금이 1.1배입니다. 요청만 보고는
+  알 수 없으므로 잡아 두는 금액에 늘 1.1배를 곱해 두고, 답의 사용량에 `inference_geo: "us"`가
+  있으면 실제 비용도 1.1배로 계산합니다. 작업 공간 기본값은 global로 두는 것을 권합니다.
+- AWS Lambda는 한 요청을 15분까지만 이어 갑니다. 그보다 긴 답은 끊기고, 비용을 모르므로
+  잡아 둔 금액이 그대로 남습니다.
 - 서버가 메기는 비용은 추정치입니다. 실제 청구는 Anthropic 콘솔에서 확인하고, 콘솔에도
   월 사용 한도를 걸어 두는 것을 권합니다.
 

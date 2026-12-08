@@ -109,7 +109,7 @@ test("an approved member's stream is passed through with the operator key and it
   const response = await env.call("POST", "/v1/messages?beta=true", {
     token,
     body: { model: "claude-opus-5-5", max_tokens: 10, stream: true, messages: [] },
-    headers: { "anthropic-version": "2023-06-01", "anthropic-beta": "some-beta", "x-api-key": token },
+    headers: { "anthropic-version": "2023-06-01", "anthropic-beta": "claude-code-20250219, some-beta", "x-api-key": token },
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("content-type"), "text/event-stream");
@@ -120,7 +120,8 @@ test("an approved member's stream is passed through with the operator key and it
   assert.equal(sent.url, "https://api.anthropic.com/v1/messages?beta=true");
   assert.equal(sent.headers.get("x-api-key"), ANTHROPIC_KEY);
   assert.equal(sent.headers.get("authorization"), null);
-  assert.equal(sent.headers.get("anthropic-beta"), "some-beta");
+  // Betas the gate has not checked are taken off before the request is sent.
+  assert.equal(sent.headers.get("anthropic-beta"), "claude-code-20250219");
   assert.equal(sent.body.model, "claude-opus-5-5");
 
   // 1000 in at $4 + 500 out at $20 per million.
@@ -325,14 +326,23 @@ test("only the verified model, text and standard-price options reach Anthropic",
     assert.equal(response.status, 403, name);
     assert.match((await response.json()).error.message, /PreLab/, name);
   }
-  for (const beta of ["fast-mode-2026-02-01", "server-side-fallback-2026-07-01"]) {
-    const response = await env.app(new Request("https://gate.test/v1/messages", {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.token}`, "content-type": "application/json", "anthropic-beta": `claude-code-20250219,${beta}` },
-      body: JSON.stringify(claudeCode),
-    }));
-    assert.equal(response.status, 403, beta);
-  }
   assert.equal(upstream.calls.length, before);
   assert.equal((await env.accounts.me(env.token)).monthMicros, 14_000);
+
+  // Only the betas Claude Code was seen sending reach Anthropic; any other
+  // (fast mode, fallbacks, ones that do not exist yet) is taken off.
+  const withBetas = (beta) => env.app(new Request("https://gate.test/v1/messages", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.token}`, "content-type": "application/json", "anthropic-beta": beta },
+    body: JSON.stringify(claudeCode),
+  }));
+  for (const beta of ["fast-mode-2026-02-01", "server-side-fallback-2026-07-01", "something-new-2027-01-01"]) {
+    const response = await withBetas(`claude-code-20250219,${beta},effort-2025-11-24`);
+    assert.equal(response.status, 200, beta);
+    await response.text();
+    assert.equal(upstream.calls.at(-1).headers.get("anthropic-beta"), "claude-code-20250219,effort-2025-11-24", beta);
+  }
+  const unchecked = await withBetas("fast-mode-2026-02-01");
+  await unchecked.text();
+  assert.equal(upstream.calls.at(-1).headers.get("anthropic-beta"), null);
 });

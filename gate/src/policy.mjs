@@ -39,7 +39,26 @@ const PRICED_FIELDS = {
 
 const CONTENT_BLOCKS = new Set(["text", "thinking", "redacted_thinking", "tool_use", "tool_result"]);
 const OUTPUT_CONFIG = new Set(["effort", "format"]);
-const PRICED_BETAS = /fast|server-side-fallback|compact/i;
+// Betas Claude Code was seen sending (2.1.333), none of which changes the
+// price. Any other beta is taken off the request before it is sent: removing a
+// feature can only lower the cost, and a request that needed it fails as a
+// free 400 instead of costing more than its hold.
+const ALLOWED_BETAS = new Set([
+  "claude-code-20250219",
+  "interleaved-thinking-2025-05-14",
+  "context-management-2025-06-27",
+  "per-turn-control-2026-07-01",
+  "mid-conversation-tool-changes-2026-07-01",
+  "thinking-token-count-2026-05-13",
+  "advanced-tool-use-2025-11-20",
+  "effort-2025-11-24",
+]);
+
+/** The anthropic-beta header split into the betas that may be sent and those taken off. */
+export function checkedBetas(header = "") {
+  const betas = String(header).split(",").map((item) => item.trim()).filter(Boolean);
+  return { kept: betas.filter((beta) => ALLOWED_BETAS.has(beta)), dropped: betas.filter((beta) => !ALLOWED_BETAS.has(beta)) };
+}
 
 const refuse = (what) => `PreLab 회원 계정에서는 아직 쓸 수 없는 요청입니다: ${what}. 운영자에게 문의해 주세요.`;
 
@@ -61,15 +80,13 @@ function contentProblem(content) {
 }
 
 /** Why a Messages request may not be sent for a member, in plain Korean, or undefined if it may. */
-export function refusalFor(asked, betaHeader = "") {
+export function refusalFor(asked) {
   if (!asked || typeof asked !== "object" || Array.isArray(asked)) return refuse("읽을 수 없는 요청");
   if (asked.model !== ALLOWED_MODEL) return refuse(`Claude Opus 5.5 말고 다른 모델(${String(asked.model ?? "없음")})`);
   for (const field of Object.keys(asked)) {
     if (field in PRICED_FIELDS) return refuse(PRICED_FIELDS[field]);
     if (!ALLOWED_FIELDS.has(field)) return refuse(`확인하지 않은 옵션(${field})`);
   }
-  const beta = String(betaHeader).split(",").map((item) => item.trim()).find((item) => PRICED_BETAS.test(item));
-  if (beta) return refuse(`요금이 달라지는 베타 기능(${beta})`);
   if (asked.system !== undefined && typeof asked.system !== "string" && !textOnly(asked.system)) return refuse("글 아닌 시스템 지시");
   for (const tool of asked.tools ?? []) {
     if (tool?.type !== undefined && tool.type !== "custom") return refuse(`Claude Code 밖의 도구(${tool.type})`);

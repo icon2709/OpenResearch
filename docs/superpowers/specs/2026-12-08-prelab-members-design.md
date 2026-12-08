@@ -117,3 +117,11 @@ variable (`ANTHROPIC_MODEL`, the Opus/Sonnet/Haiku/Fable defaults,
 `src/local/member.rs`, and a Rust test checks it matches `policy.mjs`.
 Widening v1 means pricing the new option in `pricing.mjs` and allowing it in
 `policy.mjs` together.
+
+Own review after that: `anthropic-beta` is filtered to the eight betas Claude
+Code 2.1.333 sends; any other is removed before forwarding (removing a feature
+can only lower the price, and a request that needs it fails as a free 400).
+The workspace's default inference geo is invisible to the request, so every
+hold is multiplied by 1.1 (US-only price), and a reply whose usage reports
+`inference_geo: "us"` is costed at 1.1x. Lambda's 15-minute limit cuts very long
+replies; those keep their hold.
