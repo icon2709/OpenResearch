@@ -11,10 +11,15 @@
 그 문장 안에도 있어야 한다. 논문에 없는 값은 적지 않는다(빈칸이 지어낸 값보다 낫다).
 
 문제마다 한 줄: <코드> <항목> <설명>
-코드: UNKNOWN_FIELD, NO_QUOTE, SHORT_QUOTE, BAD_PAGE, WRONG_PAGE, QUOTE_NOT_FOUND, VALUE_NOT_IN_QUOTE, BAD_CATEGORY
+코드: UNKNOWN_FIELD, NO_QUOTE, SHORT_QUOTE, BAD_PAGE, WRONG_PAGE, QUOTE_NOT_FOUND, VALUE_NOT_IN_QUOTE, BAD_CATEGORY,
+BAD_CAUTION
 
 손으로 정한 분류는 "categories": {"ems_tech": ["local_ems"]} 처럼 적는다. 축은 subject·ems_tech·exercise_mode·outcome,
 키는 앱(ui/src/library.ts 의 TAXONOMY)에 있는 것만 화면에 보인다. 분류는 판단이라 근거 문장을 붙이지 않는다.
+
+근거가 약한 점(초록과 본문이 다름, 무작위 배정 아님 등)은 "cautions": [{"note": "...", "evidence":
+[{"page": 3, "quote": "..."}]}] 로 적는다. 근거 문장이 하나 이상 있어야 하고, 메모에 든 숫자는 근거 문장 중
+하나에 있어야 한다.
 종료 코드: 0 통과, 1 문제 있음, 2 입력 오류, 3 서재 없음.
 """
 
@@ -133,6 +138,7 @@ def check(details: dict, pages: list[str]) -> list[str]:
             problems.append(f"BAD_CATEGORY categories.{axis} 정해진 축이 아닙니다: {', '.join(AXES)}")
         elif not isinstance(keys, list) or not all(isinstance(k, str) and k for k in keys):
             problems.append(f"BAD_CATEGORY categories.{axis} 분류 키 목록이어야 합니다")
+    problems += check_cautions(details.get("cautions"), pages)
     for i, row in enumerate(details.get("results") or []):
         label = f"results[{i}]"
         if not isinstance(row, dict) or not row.get("measure"):
@@ -140,6 +146,34 @@ def check(details: dict, pages: list[str]) -> list[str]:
             continue
         values = [(f"{label}.{k}", row[k]) for k in RESULT_VALUES if row.get(k) not in (None, "")]
         problems += check_quote(label, row, pages, values)
+    return problems
+
+
+def check_cautions(cautions, pages: list[str]) -> list[str]:
+    """Notes on weak evidence. Each needs at least one quote from the paper, and
+    every number in the note must appear in one of its quotes."""
+    if cautions in (None, []):
+        return []
+    if not isinstance(cautions, list):
+        return ["BAD_CAUTION cautions 형식이 맞지 않습니다(목록이어야 함)"]
+    problems = []
+    for i, item in enumerate(cautions):
+        label = f"cautions[{i}]"
+        note = item.get("note") if isinstance(item, dict) else None
+        evidence = item.get("evidence") if isinstance(item, dict) else None
+        if not isinstance(note, str) or not note.strip() or not isinstance(evidence, list) or not evidence:
+            problems.append(f"BAD_CAUTION {label} note(메모)와 evidence(근거 문장 목록)가 있어야 합니다")
+            continue
+        for j, quote in enumerate(evidence):
+            if not isinstance(quote, dict):
+                problems.append(f"BAD_CAUTION {label}.evidence[{j}] page·quote 를 갖춘 객체여야 합니다")
+                continue
+            problems += check_quote(f"{label}.evidence[{j}]", quote, pages, [])
+        quoted = " ".join(norm(q.get("quote", "")) for q in evidence if isinstance(q, dict))
+        for n in numbers(note):
+            if n not in quoted:
+                problems.append(f"VALUE_NOT_IN_QUOTE {label} 메모의 숫자 {n} 이(가) 근거 문장에 없습니다")
+                break
     return problems
 
 

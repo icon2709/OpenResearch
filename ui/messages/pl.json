@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "Cofnij sprawdzenie",
   "library_checked_on": "Sprawdzone przez osobę {date}",
   "library_check_failed": "Nie udało się zapisać sprawdzenia: {error}",
+  "library_caution": "Słabe dowody",
+  "library_caution_hint": "Wspomnij o tym, cytując pracę.",
   "library_block_intervention": "Interwencja",
   "library_block_design": "Schemat",
   "library_block_protocol": "Parametry EMS",

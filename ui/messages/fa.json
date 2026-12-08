@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "لغو بررسی",
   "library_checked_on": "بررسی‌شده توسط یک نفر در {date}",
   "library_check_failed": "ذخیرهٔ بررسی ممکن نشد: {error}",
+  "library_caution": "شواهد ضعیف",
+  "library_caution_hint": "هنگام استناد به این مقاله به این نکته اشاره کنید.",
   "library_block_intervention": "مداخله",
   "library_block_design": "طرح",
   "library_block_protocol": "تنظیمات EMS",

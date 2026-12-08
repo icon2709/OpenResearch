@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "撤销核对",
   "library_checked_on": "已于 {date} 人工核对",
   "library_check_failed": "无法保存核对状态：{error}",
+  "library_caution": "证据存疑",
+  "library_caution_hint": "引用此论文时请一并说明。",
   "library_block_intervention": "干预",
   "library_block_design": "研究设计",
   "library_block_protocol": "EMS 参数",

@@ -17,6 +17,7 @@ import {
   parseFileName,
   paperCategories,
   pagesToIndex,
+  detailCautions,
   needsCheck,
   localDate,
   taxonomyLabel,
@@ -264,4 +265,21 @@ test("only study details no person has checked yet still need a check", () => {
 test("the check date is the person's own calendar day", () => {
   assert.equal(localDate(new Date(2026, 11, 8, 23, 59)), "2026-12-08");
   assert.equal(localDate(new Date(2026, 0, 5, 0, 1)), "2026-01-05");
+});
+
+test("caution notes keep only a note with at least one quoted page", () => {
+  const evidence = [{ page: 3, quote: "not randomly assigned" }];
+  assert.deepEqual(
+    detailCautions({
+      cautions: [
+        { note: "ES group was not randomized", evidence },
+        { note: "  ", evidence },
+        { note: "no quote", evidence: [] },
+        { note: "bad quote", evidence: [{ page: 0, quote: "x" }] },
+      ],
+    }),
+    [{ note: "ES group was not randomized", evidence }],
+  );
+  assert.deepEqual(detailCautions({}), []);
+  assert.deepEqual(detailCautions(null), []);
 });

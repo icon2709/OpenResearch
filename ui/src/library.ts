@@ -368,6 +368,13 @@ export interface DetailResult {
   quote: string;
 }
 
+/** A note on weak evidence (abstract and body disagree, no randomization...),
+ * with the sentences in the paper that show it. */
+export interface DetailCaution {
+  note: string;
+  evidence: { page: number; quote: string }[];
+}
+
 export interface PaperDetails {
   /** Categories set by hand, added to the ones the rules found. */
   categories?: Partial<Record<Axis, string[]>>;
@@ -378,6 +385,15 @@ export interface PaperDetails {
   checked_at?: string;
   fields?: Record<string, DetailValue>;
   results?: DetailResult[];
+  cautions?: DetailCaution[];
+}
+
+/** Caution notes that have text and at least one quoted page to show. */
+export function detailCautions(details: PaperDetails | null | undefined): DetailCaution[] {
+  return (details?.cautions ?? []).flatMap((item) => {
+    const evidence = (item?.evidence ?? []).filter((q) => Number.isInteger(q?.page) && q.page > 0 && q.quote);
+    return typeof item?.note === "string" && item.note.trim() && evidence.length ? [{ note: item.note, evidence }] : [];
+  });
 }
 
 /** The paper has study details that no person has checked against the PDF yet. */

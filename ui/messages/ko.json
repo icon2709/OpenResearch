@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "확인 취소",
   "library_checked_on": "{date}에 사람이 확인함",
   "library_check_failed": "확인 표시를 저장하지 못했습니다: {error}",
+  "library_caution": "근거 주의",
+  "library_caution_hint": "인용할 때 이 점을 함께 밝히세요.",
   "library_block_intervention": "중재",
   "library_block_design": "연구 설계",
   "library_block_protocol": "EMS 조건",
