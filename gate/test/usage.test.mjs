@@ -28,3 +28,19 @@ test("a message_delta that repeats input counts does not lose them", () => {
   ));
   assert.deepEqual(reader.usage, { input_tokens: 5, cache_creation_input_tokens: 7, output_tokens: 9 });
 });
+
+test("a stream counts as complete only with its final usage, message_stop and no error", () => {
+  const read = (...events) => {
+    const reader = new SseUsage();
+    reader.push(new TextEncoder().encode(events.map(([name, data]) => event(name, data)).join("")));
+    reader.finish();
+    return reader.complete;
+  };
+  const start = ["message_start", { type: "message_start", message: { model: "m", usage: { input_tokens: 1 } } }];
+  const delta = ["message_delta", { type: "message_delta", usage: { output_tokens: 2 } }];
+  const stop = ["message_stop", { type: "message_stop" }];
+  assert.equal(read(start, delta, stop), true);
+  assert.equal(read(start, delta), false);
+  assert.equal(read(start, stop), false);
+  assert.equal(read(start, delta, ["error", { type: "error", error: { type: "overloaded_error" } }], stop), false);
+});

@@ -67,6 +67,9 @@ export function costMicros(model, usage = {}) {
 
 // The largest reply any model allows, for a request without max_tokens.
 const LARGEST_OUTPUT = 128_000;
+// Tokens Anthropic adds that are not in the request body: the tool-use system
+// prompt (286 on Claude Opus 5.5) and message formatting, with room to spare.
+const PROMPT_MARGIN_TOKENS = 4_096;
 // What one server-tool use (a web search, a fetched page) can add to the
 // input: its results, generously.
 const TOKENS_PER_TOOL_RESULT = 100_000;
@@ -83,7 +86,8 @@ export function maxCostMicros({ model, bodyBytes = 0, maxTokens, fast = false, s
   const outPrice = Math.max(price.output, price.longPrompt?.output ?? 0);
   const output = Number.isFinite(maxTokens) && maxTokens >= 0 ? maxTokens : LARGEST_OUTPUT;
   const uses = count(serverToolUses);
-  let total = count(bodyBytes) * inPrice * 2 + output * outPrice + uses * TOKENS_PER_TOOL_RESULT * inPrice;
+  const input = count(bodyBytes) + PROMPT_MARGIN_TOKENS;
+  let total = input * inPrice * 2 + output * outPrice + uses * TOKENS_PER_TOOL_RESULT * inPrice;
   if (fast) total *= 2;
   total += uses * WEB_SEARCH_MICROS;
   return Math.ceil(total - 1e-6);

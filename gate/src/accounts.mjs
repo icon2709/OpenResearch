@@ -140,9 +140,16 @@ export class Accounts {
     return { member: publicView(member), hold: { key, micros: hold } };
   }
 
-  /** Replaces a request's held amount with what it really cost (0 if it failed). */
+  /**
+   * Settles a request once. A confirmed cost (0 for a request Anthropic
+   * refused) replaces the hold; an unknown cost (undefined) leaves the whole
+   * hold on the books. Later calls for the same hold change nothing.
+   */
   async closeRequest(hold, actualMicros) {
-    const difference = Math.max(0, Math.ceil(actualMicros || 0)) - hold.micros;
+    if (hold.closed) return;
+    hold.closed = true;
+    if (actualMicros === undefined || actualMicros === null || !Number.isFinite(actualMicros)) return;
+    const difference = Math.max(0, Math.ceil(actualMicros)) - hold.micros;
     if (difference !== 0) await this.store.add(hold.key, "micros", difference);
   }
 

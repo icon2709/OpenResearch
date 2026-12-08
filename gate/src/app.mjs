@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { AccountError } from "./accounts.mjs";
+import { knownReply, refusalFor } from "./policy.mjs";
 import { costMicros, maxCostMicros } from "./pricing.mjs";
 import { SseUsage } from "./usage.mjs";
 
@@ -42,25 +43,9 @@ async function readJson(request) {
   }
 }
 
-// Server tools run on Anthropic's side and bill per use; their results also
-// add input. Without max_uses a request is assumed to use them this often.
-const SERVER_TOOL = /^(web_search|web_fetch|code_execution)/;
-const DEFAULT_SERVER_TOOL_USES = 10;
-
-/** What maxCostMicros needs to know about a Messages request. */
-function requestShape(request, asked, body) {
-  const tools = Array.isArray(asked?.tools) ? asked.tools : [];
-  const serverToolUses = tools
-    .filter((tool) => SERVER_TOOL.test(String(tool?.type ?? "")))
-    .reduce((sum, tool) => sum + (Number.isFinite(tool.max_uses) && tool.max_uses >= 0 ? tool.max_uses : DEFAULT_SERVER_TOOL_USES), 0);
-  const fast = asked?.speed === "fast" || /fast/i.test(request.headers.get("anthropic-beta") ?? "");
-  return {
-    model: asked?.model,
-    bodyBytes: body?.byteLength ?? 0,
-    maxTokens: asked?.max_tokens,
-    fast,
-    serverToolUses,
-  };
+/** What maxCostMicros needs to know about a Messages request policy.mjs allowed. */
+function requestShape(asked, body) {
+  return { model: asked?.model, bodyBytes: body?.byteLength ?? 0, maxTokens: asked?.max_tokens };
 }
 
 export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalThis.fetch, upstream = UPSTREAM }) {
@@ -80,7 +65,13 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
     let hold;
     try {
       if (metered) {
-        ({ hold } = await accounts.openRequest(bearer(request), maxCostMicros(requestShape(request, asked, body))));
+        const member = await accounts.authorizeRelay(bearer(request));
+        const refusal = refusalFor(asked, request.headers.get("anthropic-beta") ?? "");
+        if (refusal) {
+          console.warn("refused request", member.id, refusal);
+          return anthropicError(403, "permission_error", refusal);
+        }
+        ({ hold } = await accounts.openRequest(bearer(request), maxCostMicros(requestShape(asked, body))));
       } else {
         await accounts.authorizeRelay(bearer(request));
       }
@@ -91,10 +82,14 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
         : anthropicError(403, "permission_error", error.message);
     }
 
+    // Settled once: with the confirmed cost, 0 when Anthropic refused the
+    // request, or undefined when the cost is unknown (the hold then stays).
     let settled = false;
     const settle = async (actualMicros) => {
       if (!hold || settled) return;
       settled = true;
+      if (actualMicros === undefined) console.warn("cost unknown; hold kept", hold.key, hold.micros);
+      else if (actualMicros > hold.micros) console.error("reply cost more than its hold", hold.key, actualMicros, hold.micros);
       await accounts.closeRequest(hold, actualMicros);
     };
 
@@ -105,7 +100,8 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
     try {
       reply = await fetch(`${upstream}${url.pathname}${url.search}`, { method: request.method, headers, body });
     } catch (error) {
-      await settle(0);
+      // The request may have reached Anthropic before the connection failed.
+      await settle(undefined);
       console.error("upstream unreachable", error);
       return anthropicError(502, "api_error", "Claude 서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.");
     }
@@ -121,23 +117,23 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
     const streamed = (reply.headers.get("content-type") ?? "").includes("text/event-stream");
     const meter = new SseUsage();
     const buffered = [];
+    // Only a reply read to its end, from the allowed model in one attempt,
+    // has a known cost. Anything else keeps the whole hold.
     const record = async () => {
-      let model = meter.model;
-      let usage = meter.usage;
       if (streamed) {
         meter.finish();
-        model = meter.model;
-        usage = meter.usage;
-      } else {
-        try {
-          const message = JSON.parse(new TextDecoder().decode(Buffer.concat(buffered)));
-          model = message.model;
-          usage = message.usage ?? {};
-        } catch {
-          usage = {};
-        }
+        const known = meter.complete && knownReply(meter.model, meter.usage);
+        await settle(known ? costMicros(meter.model, meter.usage) : undefined);
+        return;
       }
-      await settle(costMicros(model ?? asked?.model, usage));
+      let message;
+      try {
+        message = JSON.parse(new TextDecoder().decode(Buffer.concat(buffered)));
+      } catch {
+        message = undefined;
+      }
+      const known = message?.type === "message" && knownReply(message.model, message.usage);
+      await settle(known ? costMicros(message.model, message.usage) : undefined);
     };
 
     const reader = reply.body.getReader();

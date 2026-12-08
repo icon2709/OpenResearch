@@ -137,3 +137,17 @@ test("a request that starts in one month settles in that month", async () => {
   assert.equal((await accounts.me(token)).monthMicros, 0);
   assert.equal((await accounts.store.get(`usage#${member.id}#2026-12`)).micros, 1_000);
 });
+
+test("a request settles only once, and an unknown cost leaves the hold in place", async () => {
+  const { accounts, token } = await approvedWithCap(50);
+  const { hold } = await accounts.openRequest(token, 600_000);
+  await accounts.closeRequest(hold, undefined);
+  assert.equal((await accounts.me(token)).monthMicros, 600_000);
+  await accounts.closeRequest(hold, 100); // a second settlement changes nothing
+  assert.equal((await accounts.me(token)).monthMicros, 600_000);
+
+  const second = await accounts.openRequest(token, 300_000);
+  await accounts.closeRequest(second.hold, 1_000);
+  await accounts.closeRequest(second.hold, 0);
+  assert.equal((await accounts.me(token)).monthMicros, 601_000);
+});

@@ -4,6 +4,15 @@ export class SseUsage {
   #pending = "";
   model = undefined;
   usage = {};
+  #started = false;
+  #delta = false;
+  #stopped = false;
+  #failed = false;
+
+  /** Whether the stream ran to message_stop with its final usage and no error. */
+  get complete() {
+    return this.#started && this.#delta && this.#stopped && !this.#failed;
+  }
 
   push(bytes) {
     this.#pending += this.#decoder.decode(bytes, { stream: true });
@@ -35,10 +44,16 @@ export class SseUsage {
       return;
     }
     if (event?.type === "message_start") {
+      this.#started = true;
       this.model = event.message?.model ?? this.model;
       Object.assign(this.usage, event.message?.usage ?? {});
     } else if (event?.type === "message_delta" && event.usage) {
+      this.#delta = true;
       Object.assign(this.usage, event.usage);
+    } else if (event?.type === "message_stop") {
+      this.#stopped = true;
+    } else if (event?.type === "error") {
+      this.#failed = true;
     }
   }
 }

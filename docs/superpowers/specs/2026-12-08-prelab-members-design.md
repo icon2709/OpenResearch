@@ -94,7 +94,26 @@ reply, so a long reply near the cap, or requests arriving together, could pass
 it. Now every Messages request first holds its worst-case cost (body bytes as
 1-hour cache writes, all of `max_tokens`, server-tool allowances, fast mode x2)
 with one conditional add in the store (`addWithin`; DynamoDB `ConditionExpression`),
-and is refused before it reaches Anthropic if the hold does not fit. When the
-reply ends, is cut off, or fails, the hold is replaced by the real cost (0 for
-failures) in the month the request started. A crash mid-reply leaves the hold in
-place, which errs on the safe side.
+and is refused before it reaches Anthropic if the hold does not fit.
+
+Second review: a hold is settled exactly once (`closeRequest` marks it closed).
+It is replaced by the real cost only when the cost is known: a streamed reply
+that saw `message_start`, a usage delta and `message_stop` with no `error`
+event, or a complete JSON `message`, from the allowed model with a single
+iteration. An HTTP error status from Anthropic settles to 0 (nothing was
+generated; keeping holds through 529 retry bursts would eat the cap). Every
+other case (cut-off stream, lost connection, unreadable usage, another model,
+multiple iterations) keeps the whole hold. The body-bytes input estimate gets a
+4,096-token margin for system text Anthropic adds.
+
+So that the hold cannot be smaller than the bill, v1 only forwards requests
+whose price was verified (`gate/src/policy.mjs`): model `claude-opus-5-5`; a
+fixed allowlist of top-level fields; text, thinking and client tool blocks
+only; standard speed. Fast mode, `inference_geo`, `fallbacks`, compaction,
+server tools, `mcp_servers`, `container`, `service_tier`, images and documents
+are refused with a 403 before forwarding. PreLab pins every Claude Code model
+variable (`ANTHROPIC_MODEL`, the Opus/Sonnet/Haiku/Fable defaults,
+`ANTHROPIC_SMALL_FAST_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`) to that model in
+`src/local/member.rs`, and a Rust test checks it matches `policy.mjs`.
+Widening v1 means pricing the new option in `pricing.mjs` and allowing it in
+`policy.mjs` together.

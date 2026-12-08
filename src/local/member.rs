@@ -130,18 +130,37 @@ pub fn gate_url() -> Option<String> {
     )
 }
 
+/// The one model the gate lets members use (`ALLOWED_MODEL` in
+/// gate/src/policy.mjs): the only one whose cost the gate has checked.
+pub const MEMBER_MODEL: &str = "claude-opus-5-5";
+
+/// Claude Code settings that pick a model: the default, each alias, the
+/// background model and subagents. All point at `MEMBER_MODEL`, so nothing
+/// Claude Code does on its own asks the gate for a model it refuses.
+const PINNED_MODEL_ENV: [&str; 7] = [
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL",
+    "ANTHROPIC_SMALL_FAST_MODEL",
+    "CLAUDE_CODE_SUBAGENT_MODEL",
+];
+
 /// What Claude Code needs to go through the gate, once a member is signed
 /// in. The gate itself refuses members who are not approved, so a pending
 /// member sees the operator's reason in the chat instead of a sign-in error.
-pub fn gateway_env_in(dir: &Path) -> Option<[(&'static str, String); 2]> {
+pub fn gateway_env_in(dir: &Path) -> Option<Vec<(&'static str, String)>> {
     let member = member_in(dir)?;
-    Some([
+    let mut env = vec![
         ("ANTHROPIC_BASE_URL", trim_url(&member.gate_url)),
         ("ANTHROPIC_AUTH_TOKEN", member.token.trim().to_string()),
-    ])
+    ];
+    env.extend(PINNED_MODEL_ENV.map(|name| (name, MEMBER_MODEL.to_string())));
+    Some(env)
 }
 
-pub fn gateway_env() -> Option<[(&'static str, String); 2]> {
+pub fn gateway_env() -> Option<Vec<(&'static str, String)>> {
     gateway_env_in(&dir())
 }
 
@@ -377,6 +396,25 @@ mod tests {
             ("ANTHROPIC_BASE_URL", "https://gate.example".to_string())
         );
         assert_eq!(env[1], ("ANTHROPIC_AUTH_TOKEN", "plm_abc".to_string()));
+
+        // Every model Claude Code might pick, aliases and subagents included,
+        // is the one the gate allows (gate/src/policy.mjs ALLOWED_MODEL).
+        for name in [
+            "ANTHROPIC_MODEL",
+            "ANTHROPIC_DEFAULT_OPUS_MODEL",
+            "ANTHROPIC_DEFAULT_SONNET_MODEL",
+            "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+            "ANTHROPIC_DEFAULT_FABLE_MODEL",
+            "ANTHROPIC_SMALL_FAST_MODEL",
+            "CLAUDE_CODE_SUBAGENT_MODEL",
+        ] {
+            assert!(
+                env.contains(&(name, MEMBER_MODEL.to_string())),
+                "{name} is not pinned"
+            );
+        }
+        let gate_policy = include_str!("../../gate/src/policy.mjs");
+        assert!(gate_policy.contains(&format!("ALLOWED_MODEL = \"{MEMBER_MODEL}\"")));
 
         clear_member_in(dir.path()).unwrap();
         clear_member_in(dir.path()).unwrap(); // a second sign-out is fine
