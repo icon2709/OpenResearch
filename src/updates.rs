@@ -971,9 +971,9 @@ pub fn status() -> UpdateStatus {
             .and_then(|c| (!c.latest_tag.is_empty()).then(|| c.latest_tag.clone())),
         latest: latest.map(|v| v.to_string()),
         channel: channel.map(InstallChannel::as_str).unwrap_or("unknown"),
-        self_updates: channel.map(InstallChannel::self_updates).unwrap_or(false),
+        self_updates: reported_self_updates(channel),
         auto_update: !opted_out() && crate::config::auto_update_enabled(),
-        env_disabled: opted_out(),
+        env_disabled: env_opted_out(),
         current: current.to_string(),
     }
 }
@@ -1367,13 +1367,24 @@ const WARNING_LABEL: &str = "Warning:";
 /// anyone who can't tolerate the extra stderr line (including CI).
 fn opted_out() -> bool {
     // PreLab: never fetch or install upstream OpenResearch releases.
-    !crate::brand::SELF_UPDATE
-        || std::env::var_os("ORX_NO_UPDATE_CHECK").is_some()
+    !crate::brand::SELF_UPDATE || env_opted_out()
+}
+
+/// The environment switched updates off. Separate from PreLab's own policy so
+/// the settings page blames `ORX_NO_UPDATE_CHECK` only when it is really set.
+fn env_opted_out() -> bool {
+    std::env::var_os("ORX_NO_UPDATE_CHECK").is_some()
         // The generic convention honored by update-notifier and friends.
         || std::env::var_os("NO_UPDATE_NOTIFIER").is_some()
         // cargo-dist's own "don't manage updates for this install" switch; the
         // installer already honors it, so it is the one mental model.
         || std::env::var("OPENRESEARCH_CLI_DISABLE_UPDATE").as_deref() == Ok("1")
+}
+
+/// What the settings page is told about self-updating: never in PreLab, which
+/// is updated by installing a new PreLab build over it.
+fn reported_self_updates(channel: Option<&InstallChannel>) -> bool {
+    crate::brand::SELF_UPDATE && channel.is_some_and(InstallChannel::self_updates)
 }
 
 /// Whether to emit ANSI styling on stderr: only when stderr is a real terminal
@@ -1622,10 +1633,11 @@ impl UpdateWarning {
 mod tests {
     use super::{
         app_bundle_root, attempt_backoff, attempt_due, bold, claim_install, detect_channel,
-        exe_matches_prefix, now_unix, package_manager_owns, parse_manifest, portable_dir,
-        portable_outside_prefix, precedence, relaunch_args, render, restart_target, retired_path,
-        target_lock_path, warning_for, BackendLock, CheckCache, InstallChannel, UpdateTarget,
-        ATTEMPT_BACKOFF_MAX, ATTEMPT_BACKOFF_MIN,
+        env_opted_out, exe_matches_prefix, now_unix, package_manager_owns, parse_manifest,
+        portable_dir, portable_outside_prefix, precedence, relaunch_args, render,
+        reported_self_updates, restart_target, retired_path, status, target_lock_path, warning_for,
+        BackendLock, CheckCache, InstallChannel, UpdateTarget, ATTEMPT_BACKOFF_MAX,
+        ATTEMPT_BACKOFF_MIN,
     };
     use semver::Version;
     use std::ffi::OsString;
@@ -1850,6 +1862,25 @@ mod tests {
         assert!(attempt_due(Some(&cache(long_ago, 0))));
         // ...but not past the doubled window after two failures.
         assert!(!attempt_due(Some(&cache(long_ago, 2))));
+    }
+
+    #[test]
+    fn prelab_reports_no_self_update_and_does_not_blame_the_environment() {
+        let bundle =
+            detect_channel(Path::new("/Applications/PreLab.app/Contents/MacOS/PreLab")).unwrap();
+        // The channel could update itself upstream; PreLab never does.
+        assert!(bundle.self_updates());
+        assert!(!reported_self_updates(Some(&bundle)));
+        assert!(!reported_self_updates(None));
+        let env_vars = [
+            "ORX_NO_UPDATE_CHECK",
+            "NO_UPDATE_NOTIFIER",
+            "OPENRESEARCH_CLI_DISABLE_UPDATE",
+        ];
+        if env_vars.iter().all(|var| std::env::var_os(var).is_none()) {
+            assert!(!env_opted_out());
+            assert!(!status().env_disabled);
+        }
     }
 
     #[test]

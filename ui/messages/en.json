@@ -1125,6 +1125,8 @@
   "a11y_run_id": "Run {id}",
   "a11y_open_branch_github": "Open {branch} on GitHub",
   "settings_updates_disabled_by_env": " Updates are switched off for this environment by ORX_NO_UPDATE_CHECK, so this setting has no effect.",
+  "settings_updates_prelab_title": "Updates come as a new installer",
+  "settings_updates_prelab_hint": "PreLab doesn't update itself. To get a new version, install the new installer (PreLab.dmg on Mac, PreLab-Setup.exe on Windows) over this one. Projects and the library are stored apart from the app and stay as they are.",
   "skills_description": "Invoke skills with /name in chat. Skills from your coding agents are screened for research relevance before importing. Upload a skill to include it yourself. Alternatively, tell your PreLab agent to create and add a reusable skill for you.",
   "remote_ssh_host": "SSH: {host}",
   "remote_dialog_title": "Connect to remote",

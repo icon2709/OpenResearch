@@ -1125,6 +1125,8 @@
   "a11y_run_id": "실행 {id}",
   "a11y_open_branch_github": "GitHub에서 {branch} 열기",
   "settings_updates_disabled_by_env": " ORX_NO_UPDATE_CHECK가 이 환경의 업데이트를 비활성화하여 이 설정이 적용되지 않습니다.",
+  "settings_updates_prelab_title": "새 버전은 설치 파일로 설치합니다",
+  "settings_updates_prelab_hint": "PreLab은 스스로 업데이트하지 않습니다. 새 버전은 새 설치 파일(맥은 PreLab.dmg, 윈도우는 PreLab-Setup.exe)을 지금 것 위에 설치하면 됩니다. 프로젝트와 논문 서재는 앱과 따로 저장되어 그대로 남습니다.",
   "skills_description": "채팅에서 /name으로 스킬을 호출하세요. 코딩 에이전트의 스킬은 연구 관련성을 확인한 후 가져옵니다. 직접 포함하려면 스킬을 업로드하세요. 또는 PreLab 에이전트에게 재사용 가능한 스킬 생성 및 추가를 요청하세요.",
   "remote_ssh_host": "SSH: {host}",
   "remote_dialog_title": "원격 연결",

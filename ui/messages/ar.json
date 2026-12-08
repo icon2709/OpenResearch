@@ -1124,6 +1124,8 @@
   "a11y_run_id": "تشغيل {id}",
   "a11y_open_branch_github": "فتح {branch} على GitHub",
   "settings_updates_disabled_by_env": " التحديثات معطّلة لهذه البيئة عبر ORX_NO_UPDATE_CHECK، لذا ليس لهذا الإعداد أثر.",
+  "settings_updates_prelab_title": "تأتي الإصدارات الجديدة كمثبّت جديد",
+  "settings_updates_prelab_hint": "لا يحدّث PreLab نفسه. للحصول على إصدار جديد، ثبّت المثبّت الجديد (PreLab.dmg على Mac وPreLab-Setup.exe على Windows) فوق الإصدار الحالي. تُحفظ المشاريع والمكتبة منفصلة عن التطبيق وتبقى كما هي.",
   "skills_description": "استدعِ المهارات عبر ‎/name‎ في المحادثة. تُفحَص مهارات وكلاء البرمجة لديك للتأكد من صلتها بالبحث قبل استيرادها. ارفع مهارة لتضمينها بنفسك. أو بدلًا من ذلك، اطلب من وكيل PreLab إنشاء مهارة قابلة لإعادة الاستخدام وإضافتها لك.",
   "remote_ssh_host": "SSH: {host}",
   "remote_dialog_title": "الاتصال بجهاز بعيد",

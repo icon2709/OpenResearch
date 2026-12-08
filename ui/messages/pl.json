@@ -1125,6 +1125,8 @@
   "a11y_run_id": "Uruchomienie {id}",
   "a11y_open_branch_github": "Otwórz gałąź {branch} w GitHubie",
   "settings_updates_disabled_by_env": " Aktualizacje są wyłączone w tym środowisku przez ORX_NO_UPDATE_CHECK, więc to ustawienie nie ma wpływu.",
+  "settings_updates_prelab_title": "Nowe wersje instaluje się z instalatora",
+  "settings_updates_prelab_hint": "PreLab nie aktualizuje się sam. Aby mieć nową wersję, zainstaluj nowy instalator (PreLab.dmg na Macu, PreLab-Setup.exe w Windows) na obecną. Projekty i biblioteka są przechowywane osobno od aplikacji i pozostają bez zmian.",
   "skills_description": "Wywołuj umiejętności na czacie za pomocą /nazwa. Umiejętności agentów programistycznych są przed importem oceniane pod kątem przydatności badawczej. Możesz też samodzielnie przesłać umiejętność lub poprosić agenta PreLab o utworzenie nowej.",
   "remote_ssh_host": "SSH: {host}",
   "remote_dialog_title": "Połącz ze zdalnym komputerem",
