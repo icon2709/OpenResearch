@@ -1530,6 +1530,41 @@ export const getOperatorMembers = (signal?: AbortSignal) =>
 export const operatorAct = (id: string, action: "approve" | "reject" | "suspend" | "limit", capUsd?: number) =>
   post<{ member: GateMember }>(`/api/operator/members/${encodeURIComponent(id)}`, { action, capUsd });
 
+/** A study a member shared with the operator (gate/src/shares.mjs). */
+export type ShareSummary = {
+  memberId: string;
+  projectKey: string;
+  title: string;
+  sharedAt: string;
+  fileCount: number;
+  bytes: number;
+  memberName?: string;
+};
+export type ShareSkipped = { path: string; reason: string };
+export type ShareDetail = ShareSummary & { files: { path: string; size: number }[]; skipped: ShareSkipped[] };
+export type ProjectShareStatus = {
+  fileCount: number;
+  bytes: number;
+  skipped: ShareSkipped[];
+  share: ShareSummary | null;
+  notice: string | null;
+};
+
+const shareUrl = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/share`;
+export const getProjectShare = (projectId: string, signal?: AbortSignal) => get<ProjectShareStatus>(shareUrl(projectId), signal);
+export const shareProject = (projectId: string) =>
+  post<{ share: ShareSummary; skipped: ShareSkipped[] }>(shareUrl(projectId));
+export const stopProjectShare = (projectId: string) =>
+  writeResponse(shareUrl(projectId), { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r));
+export const getOperatorShares = (signal?: AbortSignal) =>
+  get<{ shares: ShareSummary[] }>("/api/operator/shares", signal);
+const operatorShareUrl = (memberId: string, projectKey: string) =>
+  `/api/operator/shares/${encodeURIComponent(memberId)}/${encodeURIComponent(projectKey)}`;
+export const getOperatorShare = (memberId: string, projectKey: string, signal?: AbortSignal) =>
+  get<{ share: ShareDetail }>(operatorShareUrl(memberId, projectKey), signal);
+export const operatorShareFileUrl = (memberId: string, projectKey: string, path: string) =>
+  `${operatorShareUrl(memberId, projectKey)}/file?path=${encodeURIComponent(path)}`;
+
 export type OnboardingStep = "welcome" | "environment" | "profile";
 export type FirstActionSurface = "demo" | "project";
 export type FirstAction =

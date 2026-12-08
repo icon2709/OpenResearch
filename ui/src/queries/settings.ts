@@ -15,6 +15,24 @@ export const getMemberStatusQuery = () => queryOptions({
   staleTime: 30_000,
 });
 
+export const getProjectShareQuery = (projectId: string) => queryOptions({
+  queryKey: workspaceKey("getProjectShare", projectId),
+  queryFn: ({ signal }) => api.getProjectShare(projectId, signal),
+  staleTime: 10_000,
+});
+
+export const getOperatorSharesQuery = () => queryOptions({
+  queryKey: workspaceKey("getOperatorShares"),
+  queryFn: ({ signal }) => api.getOperatorShares(signal),
+  staleTime: 10_000,
+});
+
+export const getOperatorShareQuery = (memberId: string, projectKey: string) => queryOptions({
+  queryKey: workspaceKey("getOperatorShare", memberId, projectKey),
+  queryFn: ({ signal }) => api.getOperatorShare(memberId, projectKey, signal),
+  staleTime: 10_000,
+});
+
 export const getOperatorMembersQuery = () => queryOptions({
   queryKey: workspaceKey("getOperatorMembers"),
   queryFn: ({ signal }) => api.getOperatorMembers(signal),

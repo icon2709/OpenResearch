@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { Accounts } from "./accounts.mjs";
 import { nodeHandler } from "./adapters.mjs";
 import { createApp } from "./app.mjs";
+import { MemoryBlobs } from "./blobs-memory.mjs";
 import { MemoryStore } from "./store-memory.mjs";
 
 const port = Number(process.env.PRELAB_GATE_PORT ?? 4793);
@@ -20,6 +21,7 @@ if (!operatorKey) {
 }
 const app = createApp({
   accounts: new Accounts({ store: new MemoryStore() }),
+  blobs: new MemoryBlobs(),
   operatorKey,
   anthropicKey: process.env.PRELAB_GATE_ANTHROPIC_KEY ?? "not-set",
   upstream: process.env.PRELAB_GATE_UPSTREAM ?? "https://api.anthropic.com",

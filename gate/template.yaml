@@ -29,6 +29,48 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  # Studies members share with the operator (gate/src/shares.mjs). Private;
+  # only the function reads and writes it. Empty it before deleting the stack.
+  Shares:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  SharesTlsOnly:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Shares
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt Shares.Arn
+              - !Sub ${Shares.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
   Logs:
     Type: AWS::Logs::LogGroup
     DeletionPolicy: Delete
@@ -65,6 +107,12 @@ Resources:
                   StringEquals:
                     kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
               - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub ${Shares.Arn}/shares/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Shares.Arn
+              - Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub ${Logs.Arn}
 
@@ -82,6 +130,7 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref Table
+          BUCKET_NAME: !Ref Shares
           ANTHROPIC_KEY_PARAM: !Ref AnthropicKeyParam
           OPERATOR_KEY_PARAM: !Ref OperatorKeyParam
       # Placeholder until deploy.sh uploads the real code.

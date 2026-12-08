@@ -52,6 +52,7 @@ Anthropic API 키로 대신 요청하고, 답마다 비용을 계산해 회원�
 | `src/usage.mjs` | 흘러가는 답에서 사용량 읽기 |
 | `src/app.mjs` | 주소별 처리와 Claude 중계 |
 | `src/store-*.mjs` | 저장소 (테스트는 메모리, AWS는 DynamoDB) |
+| `src/shares.mjs`, `src/blobs-*.mjs` | 운영자와 공유한 연구 파일 (테스트는 메모리, AWS는 S3) |
 | `src/lambda.mjs`, `template.yaml` | AWS Lambda 함수 주소(스트리밍) + DynamoDB |
 | `src/local.mjs` | 이 컴퓨터에서 시험할 때 |
 
@@ -79,11 +80,26 @@ node --test gate/test/*.test.mjs
 
 기본 지역은 서울(`ap-northeast-2`)입니다. 다른 지역은 `AWS_REGION=...`을 앞에 붙입니다.
 
+## 운영자와 공유
+
+회원이 연구 화면에서 [운영자와 공유]를 누르면, 그 프로젝트의 `study/` 기록이 이 서버의
+비공개 S3 저장소에 올라가고 운영자 PreLab의 설정 → 공유받은 연구에 보입니다.
+
+- 다시 누르면 최신 내용으로 바뀌고, [공유 멈추기]를 누르면 서버에서 지워집니다.
+- `study/data/`(원자료)와 `study/refs/raw/`(내려받은 논문 원문), 숨김 파일, 4MB 넘는 파일은 올리지 않습니다.
+  서버도 이 위치의 파일은 받지 않습니다.
+- 한 번에 300개, 50MB까지입니다. AI 대화는 공유하지 않습니다.
+- 설계: `docs/superpowers/specs/2026-12-09-prelab-share-design.md`
+
 ## 지우기
 
+공유 저장소(S3)를 먼저 비워야 서버를 지울 수 있습니다.
+
 ```bash
+BUCKET=$(aws cloudformation describe-stack-resource --region ap-northeast-2 --stack-name prelab-gate --logical-resource-id Shares --query StackResourceDetail.PhysicalResourceId --output text)
+aws s3 rm "s3://$BUCKET" --recursive
 aws cloudformation delete-stack --region ap-northeast-2 --stack-name prelab-gate
 aws ssm delete-parameters --region ap-northeast-2 --names /prelab/anthropic-api-key /prelab/operator-key
 ```
 
-회원 기록(DynamoDB 표)도 함께 지워집니다.
+회원 기록(DynamoDB 표)과 공유 저장소도 함께 지워집니다.

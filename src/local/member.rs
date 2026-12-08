@@ -47,7 +47,7 @@ impl std::fmt::Display for GateError {
     }
 }
 
-fn dir() -> PathBuf {
+pub(crate) fn dir() -> PathBuf {
     crate::config::config_dir()
 }
 
@@ -101,7 +101,7 @@ pub fn operator_in(dir: &Path) -> Option<OperatorFile> {
         .filter(|o| !o.gate_url.trim().is_empty() && !o.operator_key.trim().is_empty())
 }
 
-fn trim_url(url: &str) -> String {
+pub(crate) fn trim_url(url: &str) -> String {
     url.trim().trim_end_matches('/').to_string()
 }
 
@@ -170,7 +170,7 @@ pub const REPLACED_ENV: [&str; 1] = ["ANTHROPIC_API_KEY"];
 
 // --- calls to the gate ----------------------------------------------------
 
-fn gate_error(status: u16, body: &Value) -> GateError {
+pub(crate) fn gate_error(status: u16, body: &Value) -> GateError {
     let message = body
         .get("message")
         .and_then(Value::as_str)
@@ -188,7 +188,7 @@ fn gate_error(status: u16, body: &Value) -> GateError {
     }
 }
 
-fn unreachable_error() -> GateError {
+pub(crate) fn unreachable_error() -> GateError {
     GateError {
         status: 502,
         code: "unreachable".into(),
@@ -204,7 +204,7 @@ fn not_configured() -> GateError {
     }
 }
 
-async fn call(
+pub(crate) async fn call(
     method: reqwest::Method,
     url: String,
     bearer: Option<&str>,
@@ -332,7 +332,7 @@ pub async fn status() -> Value {
     }
 }
 
-fn operator_or_refuse() -> Result<OperatorFile, GateError> {
+pub(crate) fn operator_or_refuse() -> Result<OperatorFile, GateError> {
     operator_in(&dir()).ok_or_else(|| GateError {
         status: 403,
         code: "not_operator".into(),

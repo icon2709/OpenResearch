@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { AccountError } from "./accounts.mjs";
 import { checkedBetas, knownReply, refusalFor } from "./policy.mjs";
 import { costMicros, maxCostMicros } from "./pricing.mjs";
+import { ShareError, Shares } from "./shares.mjs";
 import { SseUsage } from "./usage.mjs";
 
 const UPSTREAM = "https://api.anthropic.com";
@@ -48,7 +49,32 @@ function requestShape(asked, body) {
   return { model: asked?.model, bodyBytes: body?.byteLength ?? 0, maxTokens: asked?.max_tokens };
 }
 
-export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalThis.fetch, upstream = UPSTREAM }) {
+/** Path segments after the first `skip`, decoded; undefined if one cannot be decoded. */
+function segments(pathname, skip) {
+  try {
+    return pathname.split("/").slice(skip).map(decodeURIComponent);
+  } catch {
+    return undefined;
+  }
+}
+
+const shareError = (error) => json({ code: error.code, message: error.message }, error.status);
+
+/** A shared file as the operator gets it: shown in place only when it cannot run anything. */
+function fileResponse({ bytes, contentType, inline }, path) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return new Response(bytes, {
+    headers: {
+      "content-type": contentType,
+      "x-content-type-options": "nosniff",
+      "cache-control": "private, no-store",
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(name)}`,
+    },
+  });
+}
+
+export function createApp({ accounts, blobs, operatorKey, anthropicKey, fetch = globalThis.fetch, upstream = UPSTREAM }) {
+  const shares = blobs && new Shares({ store: accounts.store, blobs, now: accounts.now });
   async function relay(request, url) {
     const body = request.method === "POST" ? new Uint8Array(await request.arrayBuffer()) : undefined;
     if (body && body.byteLength > MAX_BODY_BYTES) return anthropicError(413, "request_too_large", "요청이 너무 큽니다.");
@@ -170,8 +196,53 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
     return new Response(passed, { status: reply.status, headers: replyHeaders });
   }
 
+  const noSharing = () => json({ code: "no_sharing", message: "이 서버에는 공유 기능이 준비되지 않았습니다." }, 503);
+
+  // A member's study shared with the operator (shares.mjs).
+  async function memberShares(request, url) {
+    if (!shares) return noSharing();
+    const member = await accounts.approvedMember(bearer(request));
+    const parts = segments(url.pathname, 2);
+    if (!parts) return json({ code: "not_found", message: "없는 주소입니다." }, 404);
+    const route = `${request.method} ${parts.length}`;
+    if (route === "GET 0" || (route === "GET 1" && parts[0] === "")) return json({ shares: await shares.mine(member.id) });
+    if (route === "POST 1") {
+      const body = await readJson(request);
+      if (!body || typeof body !== "object") return json({ code: "bad_request", message: "요청 내용을 읽을 수 없습니다." }, 400);
+      return json(await shares.start(member.id, parts[0], body), 201);
+    }
+    if (route === "DELETE 1") {
+      await shares.stop(member.id, parts[0]);
+      return json({ ok: true });
+    }
+    if (route === "PUT 3" && parts[2] === "file") {
+      await shares.putFile(member.id, parts[0], parts[1], url.searchParams.get("path"), new Uint8Array(await request.arrayBuffer()));
+      return json({ ok: true });
+    }
+    if (route === "POST 3" && parts[2] === "done") return json({ share: await shares.finish(member.id, parts[0], parts[1]) });
+    return json({ code: "not_found", message: "없는 주소입니다." }, 404);
+  }
+
+  async function operatorShares(request, url) {
+    if (!shares) return noSharing();
+    const parts = segments(url.pathname, 3);
+    if (!parts) return json({ code: "not_found", message: "없는 주소입니다." }, 404);
+    if (request.method !== "GET") return json({ code: "not_found", message: "없는 주소입니다." }, 404);
+    if (parts.length === 0 || (parts.length === 1 && parts[0] === "")) {
+      const names = new Map((await accounts.listMembers()).map((member) => [member.id, member.name]));
+      return json({ shares: (await shares.all()).map((share) => ({ ...share, memberName: names.get(share.memberId) ?? "" })) });
+    }
+    if (parts.length === 2) return json({ share: await shares.detail(parts[0], parts[1]) });
+    if (parts.length === 3 && parts[2] === "file") {
+      const path = url.searchParams.get("path") ?? "";
+      return fileResponse(await shares.file(parts[0], parts[1], path), path);
+    }
+    return json({ code: "not_found", message: "없는 주소입니다." }, 404);
+  }
+
   async function operator(request, url) {
     if (!sameSecret(bearer(request), operatorKey)) return json({ code: "not_operator", message: "운영자 키가 맞지 않습니다." }, 401);
+    if (url.pathname === "/admin/shares" || url.pathname.startsWith("/admin/shares/")) return await operatorShares(request, url);
     if (request.method === "GET" && url.pathname === "/admin/members") {
       return json({ members: await accounts.listMembers() });
     }
@@ -195,6 +266,7 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
         return await relay(request, url);
       }
       if (url.pathname.startsWith("/admin/")) return await operator(request, url);
+      if (url.pathname === "/shares" || url.pathname.startsWith("/shares/")) return await memberShares(request, url);
       if (route === "GET /health") return json({ ok: true });
       if (route === "GET /me") return json({ member: await accounts.me(bearer(request)) });
       if (route === "POST /logout") {
@@ -210,6 +282,7 @@ export function createApp({ accounts, operatorKey, anthropicKey, fetch = globalT
       return json({ code: "not_found", message: "없는 주소입니다." }, 404);
     } catch (error) {
       if (error instanceof AccountError) return accountError(error);
+      if (error instanceof ShareError) return shareError(error);
       console.error(route, error);
       return json({ code: "server_error", message: "서버에 문제가 생겼습니다. 잠시 뒤 다시 해 주세요." }, 500);
     }

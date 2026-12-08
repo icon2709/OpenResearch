@@ -631,6 +631,21 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
             "/api/operator/members/{id}",
             post(member_routes::operator_act),
         )
+        .route(
+            "/api/projects/{id}/share",
+            get(member_routes::project_share_status)
+                .post(member_routes::project_share)
+                .delete(member_routes::project_share_stop),
+        )
+        .route("/api/operator/shares", get(member_routes::operator_shares))
+        .route(
+            "/api/operator/shares/{member}/{project}",
+            get(member_routes::operator_share),
+        )
+        .route(
+            "/api/operator/shares/{member}/{project}/file",
+            get(member_routes::operator_share_file),
+        )
         .route("/api/files/abs", get(absolute_file))
         .route("/api/files/abs/raw", get(absolute_raw_file))
         .route(

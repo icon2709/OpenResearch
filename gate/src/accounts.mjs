@@ -115,6 +115,13 @@ export class Accounts {
   }
 
   /** The member a Claude request may be sent for; refuses with the reason otherwise. */
+  /** The signed-in member if the operator has approved them; the AI cap does not matter here. */
+  async approvedMember(token) {
+    const member = await this.#memberFor(token);
+    if (member.status !== "approved") fail(member.status);
+    return publicView(member);
+  }
+
   async authorizeRelay(token) {
     const member = await this.#memberFor(token);
     if (member.status !== "approved") fail(member.status);

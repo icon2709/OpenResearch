@@ -1,5 +1,6 @@
 // Settings → PreLab 계정 (sign up, sign in, approval status) and, on the
-// operator's computer only, 운영자 (approve members and set monthly limits).
+// operator's computer only, 운영자 (approve members and set monthly limits)
+// and 공유받은 연구 (studies members shared).
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import {
@@ -13,6 +14,7 @@ import {
 import { setScopedQueryData } from "../queries/client";
 import { getMemberStatusQuery, getOperatorMembersQuery } from "../queries/settings";
 import { m } from "../paraglide/messages.js";
+import { SharedStudies } from "./SharedStudies";
 import { Badge, Button, Input, LoadingRow, Spinner } from "./ui";
 import { capFromInput, formatUsd, signupProblem, statusTone } from "./memberView";
 
@@ -80,6 +82,7 @@ export function MembersSettings() {
         </div>
       )}
       {status?.operator && <OperatorPanel />}
+      {status?.operator && <SharedStudies />}
     </>
   );
 }
