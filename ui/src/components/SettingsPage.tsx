@@ -33,7 +33,7 @@ import {
 
 import { getOverleafSettingsQuery } from "../queries/files";
 import { listRunsQuery } from "../queries/projects";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Cpu, ExternalLink, Info, Monitor, Moon, Plus, RefreshCw, Settings, SquareTerminal, Sun, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Cpu, ExternalLink, FlaskConical, Info, Monitor, Moon, Plus, RefreshCw, Settings, SquareTerminal, Sun, Trash2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   deleteEnvVar,
@@ -3725,6 +3725,7 @@ const SETTINGS_SECTIONS: Tab[] = ["projects", "harnesses", "storage"];
 /** Primary rail entries. Configuration sections share the Settings entry. */
 export const SETTINGS_NAV: SettingsNavItem[] = [
   { id: "library", label: m.library_title, icon: <BookOpen size={15} />, activeTabs: ["library"] },
+  { id: "simulator", label: m.sim_nav, icon: <FlaskConical size={15} />, activeTabs: ["simulator"] },
   {
     id: "compute",
     label: m.settings_page_compute,

@@ -2372,3 +2372,21 @@ export const setLibraryChecked = (id: string, checked: boolean, date: string) =>
   }).then((r) => json<{ details: import("./library").PaperDetails }>(r)).then((r) => r.details);
 
 export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;
+
+export const runSimulator = (input: import("./simulator").SimInput, signal?: AbortSignal) =>
+  fetch("/api/simulator/run", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+    signal,
+  }).then((r) => json<{ result: import("./simulator").SimResult; designLabel: string }>(r));
+
+export const saveSimulatorRun = (
+  projectId: string,
+  body: { node: string; input: import("./simulator").SimInput; refs: Record<string, string>; created: string },
+) =>
+  fetch(`/api/projects/${encodeURIComponent(projectId)}/simulator/save`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }).then((r) => json<{ path: string; relative: string }>(r));

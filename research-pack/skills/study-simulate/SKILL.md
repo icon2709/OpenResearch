@@ -50,6 +50,17 @@ python3 <skills>/study-simulate/scripts/power_calc.py <설계> <효과 크기> \
 - 두 수치가 다르면(시뮬레이션은 사전 값 보정, 탈락 같은 이 설계의 조건을 반영한다) 둘 다 보고하고,
   어느 쪽으로 모집할지는 사용자가 정한다. 다른 이유를 한 줄로 적는다.
 
+## 앱의 연구 시뮬레이터로 만든 기록
+
+사용자는 PreLab 왼쪽 메뉴의 **연구 시뮬레이터**로 AI 없이 표본 수를 계산하고 `<study>/sim/<노드 이름>/`에
+기록할 수 있다(두 집단 사전-사후 공분산분석, 두 집단 t검정, 한 집단 사전-사후). 그 폴더에는
+`assumptions.csv`, `power.csv`, `summary.json`, `run.json`과 각각의 `.meta.json`(`"source": "prelab-simulator"`)이 있다.
+
+- 그 노드는 이 문서의 노드와 똑같이 다룬다. 가정표와 시드는 그 폴더의 파일을 그대로 읽는다.
+- `summary.json`의 `simulated`는 가상 실험으로 구한 인원, `gpower_formula`는 G*Power 계산식 인원이다.
+  `gpower.json`이 필요하면 같은 가정으로 위 `power_calc.py`를 돌려 그 폴더에 따로 남긴다.
+- 그 폴더의 파일을 고치거나 지우지 않는다. 가정을 바꾸려면 새 노드를 만든다.
+
 ## 실험 노드
 
 오픈리서치 `orx-experiment-tree` 규칙을 그대로 따른다.
