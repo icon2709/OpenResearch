@@ -8344,6 +8344,16 @@ pub fn prepare_env(cmd: &mut tokio::process::Command) {
         }
     }
     crate::jobs::ssh::prepare_sharing_env(cmd);
+    // A signed-in PreLab member's Claude Code goes through the operator's
+    // gate; a key set elsewhere must not be sent there in the token's place.
+    if let Some(gateway) = crate::local::member::gateway_env() {
+        for name in crate::local::member::REPLACED_ENV {
+            cmd.env_remove(name);
+        }
+        for (key, value) in gateway {
+            cmd.env(key, value);
+        }
+    }
     // Korean Windows reads and prints through cp949, so a study script whose
     // output holds `·` or `≥` would crash. UTF-8 mode fixes files, pipes and
     // subprocess text for every Python the agent starts; a user's own value wins.

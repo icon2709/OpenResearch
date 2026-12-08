@@ -50,6 +50,7 @@ use crate::{browser, UpArgs};
 
 pub(crate) mod compute_settings;
 mod harness_setup;
+mod member_routes;
 use compute_settings::*;
 
 pub async fn run(args: UpArgs) -> Result<()> {
@@ -617,6 +618,18 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route(
             "/api/projects/{id}/file/overleaf/live",
             post(start_overleaf_live).delete(stop_overleaf_live),
+        )
+        .route("/api/member", get(member_routes::member_status))
+        .route("/api/member/signup", post(member_routes::member_signup))
+        .route("/api/member/login", post(member_routes::member_login))
+        .route("/api/member/logout", post(member_routes::member_logout))
+        .route(
+            "/api/operator/members",
+            get(member_routes::operator_members),
+        )
+        .route(
+            "/api/operator/members/{id}",
+            post(member_routes::operator_act),
         )
         .route("/api/files/abs", get(absolute_file))
         .route("/api/files/abs/raw", get(absolute_raw_file))

@@ -1501,6 +1501,35 @@ export const getTelemetry = (signal?: AbortSignal) => get<TelemetrySettings>("/a
 export const setTelemetry = (enabled: boolean) =>
   post<TelemetrySettings>("/api/settings/telemetry", { enabled });
 
+export type GateMember = {
+  id?: string;
+  name: string;
+  email: string;
+  status?: "pending" | "approved" | "rejected" | "suspended";
+  createdAt?: string;
+  capMicros?: number;
+  monthMicros?: number;
+};
+
+export type MemberStatus = {
+  gateConfigured: boolean;
+  signedIn: boolean;
+  operator: boolean;
+  member?: GateMember;
+  notice?: string;
+};
+
+export const getMemberStatus = (signal?: AbortSignal) => get<MemberStatus>("/api/member", signal);
+export const memberSignup = (body: { name: string; email: string; password: string }) =>
+  post<{ member: GateMember }>("/api/member/signup", body);
+export const memberLogin = (body: { email: string; password: string }) =>
+  post<MemberStatus>("/api/member/login", body);
+export const memberLogout = () => post<MemberStatus>("/api/member/logout");
+export const getOperatorMembers = (signal?: AbortSignal) =>
+  get<{ members: GateMember[] }>("/api/operator/members", signal);
+export const operatorAct = (id: string, action: "approve" | "reject" | "suspend" | "limit", capUsd?: number) =>
+  post<{ member: GateMember }>(`/api/operator/members/${encodeURIComponent(id)}`, { action, capUsd });
+
 export type OnboardingStep = "welcome" | "environment" | "profile";
 export type FirstActionSurface = "demo" | "project";
 export type FirstAction =

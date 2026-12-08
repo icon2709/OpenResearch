@@ -20,6 +20,11 @@ pub const SELF_UPDATE: bool = false;
 /// `AUTO_INSTALL_AGENT` in ui/src/components/onboardingGate.ts.
 pub const AUTO_INSTALL_AGENT: bool = false;
 
+/// The PreLab members gate (`gate/`): sign-up, the operator's approval, and
+/// Claude for approved members on the operator's API key. `None` until it is
+/// deployed; `PRELAB_GATE_URL` overrides it.
+pub const GATE_URL: Option<&str> = None;
+
 /// Windows single-instance mutex; also the installer's AppMutex
 /// (windows/PreLab.iss). Distinct from upstream's, so PreLab and an installed
 /// OpenResearch can run side by side.

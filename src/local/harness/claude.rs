@@ -500,6 +500,7 @@ fn has_api_credential() -> bool {
     CLAUDE_CREDENTIAL_VARS
         .iter()
         .any(|key| super::detect::api_key(key).is_some())
+        || crate::local::member::gateway_env().is_some()
 }
 
 /// Turn Claude's private billing enum into a stable user-facing label. Unknown

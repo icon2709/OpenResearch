@@ -1,6 +1,7 @@
 import { cn } from "./ui/cn";
 import { TARGET_LABELS } from "../computeTargets";
 import { HarnessSetupDialog } from "./HarnessSetupDialog";
+import { MembersSettings } from "./MembersSettings";
 import {
   setScopedQueryData,
   workspaceScope,
@@ -3788,6 +3789,11 @@ export function SettingsView({
             <section ref={tab === "harnesses" ? sectionRef : undefined} className={SETTINGS_STACK_SECTION_CLASS_NAME}>
               <HarnessesTab remote={remote} />
             </section>
+            {!remote && (
+              <section className={SETTINGS_STACK_SECTION_CLASS_NAME}>
+                <MembersSettings />
+              </section>
+            )}
             {!remote && (
               <section ref={tab === "storage" ? sectionRef : undefined} className={SETTINGS_STACK_SECTION_CLASS_NAME}>
                 <StorageTab />

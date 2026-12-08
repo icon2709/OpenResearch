@@ -9,6 +9,18 @@ export const getHfSettingsQuery = () => queryOptions({
   staleTime: 300_000,
 });
 
+export const getMemberStatusQuery = () => queryOptions({
+  queryKey: workspaceKey("getMemberStatus"),
+  queryFn: ({ signal }) => api.getMemberStatus(signal),
+  staleTime: 30_000,
+});
+
+export const getOperatorMembersQuery = () => queryOptions({
+  queryKey: workspaceKey("getOperatorMembers"),
+  queryFn: ({ signal }) => api.getOperatorMembers(signal),
+  staleTime: 10_000,
+});
+
 export const getTinkerSettingsQuery = () => queryOptions({
   queryKey: workspaceKey("getTinkerSettings"),
   queryFn: ({ signal }) => api.getTinkerSettings(signal),

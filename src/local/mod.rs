@@ -30,6 +30,7 @@ pub mod latex_templates;
 pub mod library;
 pub mod local_models;
 pub mod localrun;
+pub mod member;
 pub mod modal;
 pub mod model;
 pub mod native_chats;
