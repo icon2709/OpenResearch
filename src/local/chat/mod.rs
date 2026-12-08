@@ -8344,6 +8344,32 @@ pub fn prepare_env(cmd: &mut tokio::process::Command) {
         }
     }
     crate::jobs::ssh::prepare_sharing_env(cmd);
+    // Korean Windows reads and prints through cp949, so a study script whose
+    // output holds `·` or `≥` would crash. UTF-8 mode fixes files, pipes and
+    // subprocess text for every Python the agent starts; a user's own value wins.
+    if std::env::var_os("PYTHONUTF8").is_none()
+        && crate::local::shell_env::var("PYTHONUTF8").is_none()
+    {
+        cmd.env("PYTHONUTF8", "1");
+    }
+}
+
+#[cfg(test)]
+mod python_env_tests {
+    #[test]
+    fn agents_run_python_in_utf8_mode() {
+        if std::env::var_os("PYTHONUTF8").is_some() {
+            return; // The user's own setting wins; nothing to check here.
+        }
+        let mut cmd = tokio::process::Command::new("true");
+        super::prepare_env(&mut cmd);
+        let value = cmd
+            .as_std()
+            .get_envs()
+            .find(|(key, _)| *key == "PYTHONUTF8")
+            .and_then(|(_, value)| value);
+        assert_eq!(value, Some(std::ffi::OsStr::new("1")));
+    }
 }
 
 /// Env var carrying the launching chat session's id into a harness child. The

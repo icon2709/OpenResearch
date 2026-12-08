@@ -64,7 +64,7 @@ def load_key(environ, config: Path) -> str | None:
     if key:
         return key
     try:
-        data = json.loads(config.read_text(encoding="utf-8"))
+        data = json.loads(config.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return None
     key = str(data.get("kci") or "").strip() if isinstance(data, dict) else ""
