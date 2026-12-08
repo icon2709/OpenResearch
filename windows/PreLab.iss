@@ -1,7 +1,7 @@
-; OpenResearch-Setup.exe: a per-user install of the Windows desktop app
-; (OpenResearch.exe plus the orx.exe it starts) with a Start menu entry.
+; PreLab-Setup.exe: a per-user install of the Windows desktop app
+; (PreLab.exe plus the orx.exe it starts) with a Start menu entry.
 ;
-;   iscc /DAppVersion=<version> /DSourceDir=<dir with both exes> /DOutputDir=<dir> windows\OpenResearch.iss
+;   iscc /DAppVersion=<version> /DSourceDir=<dir with both exes> /DOutputDir=<dir> windows\PreLab.iss
 ;
 ; See docs/windows.md.
 
@@ -9,24 +9,24 @@
   #error Pass /DAppVersion=<version>
 #endif
 #ifndef SourceDir
-  #error Pass /DSourceDir=<directory holding OpenResearch.exe and orx.exe>
+  #error Pass /DSourceDir=<directory holding PreLab.exe and orx.exe>
 #endif
 #ifndef OutputDir
   #define OutputDir "."
 #endif
 
 ; Must match set_taskbar_identity in src/commands/app.rs.
-#define AppUserModelID "alphaXiv.OpenResearch"
+#define AppUserModelID "PreLab.App"
 
 [Setup]
 ; Never change: Windows tells installs of the same app apart by this id.
-AppId={{E9099BE3-5087-4A2A-9296-4DC836929049}
-AppName=OpenResearch
+; PreLab's own, so it never replaces an installed OpenResearch (or vice versa).
+AppId={{1A408D2C-0A28-4C8F-B569-7D29112B139B}
+AppName=PreLab
 AppVersion={#AppVersion}
-AppPublisher=alphaXiv
-AppPublisherURL=https://openresearch.sh
+AppPublisher=PreLab (based on OpenResearch by alphaXiv, MIT)
 ; Per-user and writable, so orx.exe can update itself in place without admin.
-DefaultDirName={localappdata}\Programs\OpenResearch
+DefaultDirName={localappdata}\Programs\PreLab
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -34,13 +34,13 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir={#OutputDir}
-OutputBaseFilename=OpenResearch-Setup
-SetupIconFile=OpenResearch.ico
-UninstallDisplayIcon={app}\OpenResearch.exe
-UninstallDisplayName=OpenResearch
+OutputBaseFilename=PreLab-Setup
+SetupIconFile=PreLab.ico
+UninstallDisplayIcon={app}\PreLab.exe
+UninstallDisplayName=PreLab
 ; The app's single-instance mutex (src/commands/app.rs): replacing files under a
 ; running app would kill it without its quit path, which stops the agents.
-AppMutex=Local\OpenResearchApp
+AppMutex=Local\PreLabApp
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -49,15 +49,15 @@ WizardStyle=modern
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\OpenResearch.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\PreLab.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\orx.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\OpenResearch"; Filename: "{app}\OpenResearch.exe"; AppUserModelID: "{#AppUserModelID}"
-Name: "{autodesktop}\OpenResearch"; Filename: "{app}\OpenResearch.exe"; AppUserModelID: "{#AppUserModelID}"; Tasks: desktopicon
+Name: "{autoprograms}\PreLab"; Filename: "{app}\PreLab.exe"; AppUserModelID: "{#AppUserModelID}"
+Name: "{autodesktop}\PreLab"; Filename: "{app}\PreLab.exe"; AppUserModelID: "{#AppUserModelID}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\OpenResearch.exe"; Description: "{cm:LaunchProgram,OpenResearch}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\PreLab.exe"; Description: "{cm:LaunchProgram,PreLab}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; WebView2's profile, and what orx.exe's self-update leaves beside itself.
@@ -87,9 +87,9 @@ end;
 
 procedure ReportMissingWebView2;
 begin
-  SuppressibleMsgBox('OpenResearch needs the Microsoft Edge WebView2 Runtime, which could not be ' +
+  SuppressibleMsgBox('PreLab needs the Microsoft Edge WebView2 Runtime, which could not be ' +
     'installed. Install it from https://developer.microsoft.com/microsoft-edge/webview2/ ' +
-    'and then start OpenResearch.', mbError, MB_OK, IDOK);
+    'and then start PreLab.', mbError, MB_OK, IDOK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

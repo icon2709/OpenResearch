@@ -14,6 +14,21 @@ pub const DIR_NAME: &str = "prelab";
 /// PreLab never replaces itself with an upstream OpenResearch release.
 pub const SELF_UPDATE: bool = false;
 
+/// Windows single-instance mutex; also the installer's AppMutex
+/// (windows/PreLab.iss). Distinct from upstream's, so PreLab and an installed
+/// OpenResearch can run side by side.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const WINDOWS_MUTEX: &str = r"Local\PreLabApp";
+
+/// Signalled by a second launch to bring the running window forward.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const WINDOWS_FOCUS_EVENT: &str = r"Local\PreLabAppFocus";
+
+/// Taskbar identity; matches the Start menu shortcut's AppUserModelID in
+/// windows/PreLab.iss so the taskbar groups the window with the shortcut.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub const WINDOWS_APP_ID: &str = "PreLab.App";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,6 +59,27 @@ mod tests {
             assert!(skills(set).iter().all(|s| s.name != "orx-feedback"));
         }
         assert!(RETIRED_SKILL_NAMES.contains(&"orx-feedback"));
+    }
+
+    #[test]
+    fn windows_installer_launcher_and_ci_use_prelab_names() {
+        let iss = include_str!("../windows/PreLab.iss");
+        assert!(iss.contains("AppName=PreLab"));
+        assert!(iss.contains(r"DefaultDirName={localappdata}\Programs\PreLab"));
+        assert!(iss.contains("OutputBaseFilename=PreLab-Setup"));
+        assert!(iss.contains(&format!("AppMutex={WINDOWS_MUTEX}")));
+        assert!(iss.contains(&format!("#define AppUserModelID \"{WINDOWS_APP_ID}\"")));
+        assert!(iss.contains(r"{app}\PreLab.exe"));
+        // Upstream OpenResearch's AppId: sharing it would make the two
+        // installers replace each other.
+        assert!(!iss.contains("E9099BE3-5087-4A2A-9296-4DC836929049"));
+        let launcher = include_str!("../windows/launcher/Cargo.toml");
+        assert!(launcher.contains("name = \"PreLab\""));
+        let ci = include_str!("../.github/workflows/ci.yml");
+        assert!(ci.contains("windows/launcher/target/release/PreLab.exe"));
+        assert!(ci.contains(r"windows\PreLab.iss"));
+        assert!(ci.contains("app-installer/PreLab-Setup.exe"));
+        assert_ne!(WINDOWS_MUTEX, r"Local\OpenResearchApp");
     }
 
     #[test]

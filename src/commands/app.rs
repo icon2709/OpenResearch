@@ -2,7 +2,7 @@
 //!
 //! On macOS the `.app` bundle's executable IS the `orx` binary; launched from
 //! Finder with no arguments, `main` routes here instead of parsing CLI args. On
-//! Windows the installed `OpenResearch.exe` launcher (windows/launcher) starts
+//! Windows the installed `PreLab.exe` launcher (windows/launcher) starts
 //! the `orx.exe` beside it as `orx app`, in a hidden console its children share;
 //! on Linux the AppImage's AppRun (linux/AppRun) does the same. Either way app
 //! mode owns the main thread with the window's run loop, while the `orx up`
@@ -338,9 +338,9 @@ mod instance {
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
 
-    // Also the installer's AppMutex (windows/OpenResearch.iss).
-    const MUTEX: &str = r"Local\OpenResearchApp";
-    const FOCUS_EVENT: &str = r"Local\OpenResearchAppFocus";
+    // Also the installer's AppMutex (windows/PreLab.iss).
+    const MUTEX: &str = crate::brand::WINDOWS_MUTEX;
+    const FOCUS_EVENT: &str = crate::brand::WINDOWS_FOCUS_EVENT;
 
     /// Signalled by each later launch.
     pub(super) struct FocusRequests(HANDLE);
@@ -687,7 +687,7 @@ mod imp {
                 let _ = menu_proxy.send_event(UserEvent::Menu(event.id));
             }));
             let quit = MenuItem::new(
-                "Quit OpenResearch",
+                format!("Quit {}", crate::brand::APP_NAME),
                 true,
                 Some(Accelerator::new(Modifiers::META, Code::KeyQ)),
             );
@@ -980,7 +980,7 @@ mod imp {
     fn set_taskbar_identity() {
         use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 
-        let id = super::wide("alphaXiv.OpenResearch");
+        let id = super::wide(crate::brand::WINDOWS_APP_ID);
         // SAFETY: the string is NUL-terminated and outlives the call.
         unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()) };
     }

@@ -220,17 +220,17 @@ jobs:
           cargo build --release --locked --manifest-path windows/launcher/Cargo.toml
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force app-staging | Out-Null
-          Copy-Item windows/launcher/target/release/OpenResearch.exe, target/release/orx.exe app-staging
+          Copy-Item windows/launcher/target/release/PreLab.exe, target/release/orx.exe app-staging
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DSourceDir=$PWD\app-staging" "/DOutputDir=$PWD\app-installer" windows\OpenResearch.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DSourceDir=$PWD\app-staging" "/DOutputDir=$PWD\app-installer" windows\PreLab.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Upload the desktop app installer
         if: ${{ !inputs.plan }}
         uses: actions/upload-artifact@v4
         with:
-          name: openresearch-windows-installer
-          path: app-installer/OpenResearch-Setup.exe
+          name: prelab-windows-installer
+          path: app-installer/PreLab-Setup.exe
           if-no-files-found: error
 
   # Guards the version-bump release flow (release-on-bump.yml): the version in
