@@ -44,6 +44,31 @@ export class DynamoStore {
     return Number(Attributes[field].N);
   }
 
+  /**
+   * Adds only if the total stays at or under `limit`, in one conditional
+   * write, so DynamoDB refuses whichever of two simultaneous requests would
+   * pass it. Returns the new total, or undefined when it would not fit.
+   */
+  async addWithin(key, field, amount, limit) {
+    const room = limit - amount;
+    if (room < 0) return undefined;
+    try {
+      const { Attributes } = await this.send("UpdateItem", {
+        TableName: this.table,
+        Key: { pk: { S: key } },
+        UpdateExpression: "ADD #field :amount",
+        ConditionExpression: "attribute_not_exists(#field) OR #field <= :room",
+        ExpressionAttributeNames: { "#field": field },
+        ExpressionAttributeValues: { ":amount": { N: String(amount) }, ":room": { N: String(room) } },
+        ReturnValues: "UPDATED_NEW",
+      });
+      return Number(Attributes[field].N);
+    } catch (error) {
+      if (error?.name === "ConditionalCheckFailedException") return undefined;
+      throw error;
+    }
+  }
+
   async list(prefix) {
     const items = [];
     let start;

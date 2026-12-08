@@ -30,6 +30,20 @@ export class MemoryStore {
     return item[field];
   }
 
+  /**
+   * Adds only if the total stays at or under `limit`; returns the new total, or
+   * undefined when it would not fit. Check and write happen with no await in
+   * between, so requests arriving together cannot both slip under the limit.
+   */
+  async addWithin(key, field, amount, limit) {
+    const item = this.items.get(key) ?? {};
+    const next = (item[field] ?? 0) + amount;
+    if (next > limit) return undefined;
+    item[field] = next;
+    this.items.set(key, item);
+    return next;
+  }
+
   async list(prefix) {
     return [...this.items].filter(([key]) => key.startsWith(prefix)).map(([, item]) => structuredClone(item));
   }

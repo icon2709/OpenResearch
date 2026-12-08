@@ -158,3 +158,78 @@ test("a reply cut off by the user still counts what was generated", async () => 
   await reader.cancel();
   assert.ok((await env.accounts.me(token)).monthMicros >= 4_000);
 });
+
+async function relayWith(fetch, capUsd) {
+  const accounts = new Accounts({ store: new MemoryStore() });
+  const app = createApp({ accounts, operatorKey: OPERATOR_KEY, anthropicKey: ANTHROPIC_KEY, fetch });
+  const { member } = await accounts.signup({ name: "송박사", email: "song@example.org", password: "correct horse 9" });
+  await accounts.act(member.id, "approve");
+  if (capUsd !== undefined) await accounts.act(member.id, "limit", { capUsd });
+  const { token } = await accounts.login({ email: "song@example.org", password: "correct horse 9" });
+  const ask = (body) => app(new Request("https://gate.test/v1/messages", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }));
+  return { accounts, token, ask };
+}
+
+test("requests sent at the same moment are held one by one, and those that would pass the cap never reach Anthropic", async () => {
+  let release;
+  const waiting = new Promise((resolve) => { release = resolve; });
+  let forwarded = 0;
+  const fetch = async () => {
+    forwarded += 1;
+    await waiting;
+    return Response.json({ type: "message", model: "claude-opus-5-5", usage: { input_tokens: 10, output_tokens: 10 } });
+  };
+  // Each request can cost at most about $0.40 (body bytes x $8 + 20,000 x $20): two fit under $1, three do not.
+  const { accounts, token, ask } = await relayWith(fetch, 1);
+  const body = { model: "claude-opus-5-5", max_tokens: 20_000, messages: [{ role: "user", content: "안녕" }] };
+  const pending = [ask(body), ask(body), ask(body), ask(body)];
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  release();
+  const responses = await Promise.all(pending);
+  assert.deepEqual(responses.map((response) => response.status).sort(), [200, 200, 403, 403]);
+  await Promise.all(responses.map((response) => response.text()));
+  assert.equal(forwarded, 2);
+  // Once settled only the real cost stays: 2 x (10 x $4 + 10 x $20).
+  assert.equal((await accounts.me(token)).monthMicros, 2 * 240);
+});
+
+test("a request whose worst case does not fit is refused with the reason, not sent", async () => {
+  let forwarded = 0;
+  const fetch = async () => {
+    forwarded += 1;
+    return Response.json({});
+  };
+  const { ask } = await relayWith(fetch, 0.5);
+  const response = await ask({ model: "claude-opus-5-5", max_tokens: 64_000, messages: [] });
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error.message, /남은 한도/);
+  assert.equal(forwarded, 0);
+});
+
+test("while a reply streams its worst case stays held, and the real cost replaces it at the end", async () => {
+  const upstream = fakeAnthropic();
+  const { accounts, token, ask } = await relayWith(upstream.fetch);
+  const response = await ask({ model: "claude-opus-5-5", max_tokens: 1_000, stream: true, messages: [] });
+  const reader = response.body.getReader();
+  await reader.read();
+  assert.ok((await accounts.me(token)).monthMicros >= 20_000); // at least 1,000 out x $20
+  while (!(await reader.read()).done);
+  assert.equal((await accounts.me(token)).monthMicros, 14_000);
+});
+
+test("an error from Anthropic or a lost connection releases the hold", async () => {
+  const failing = await relayWith(async () => Response.json({ type: "error", error: { type: "overloaded_error", message: "busy" } }, { status: 529 }));
+  assert.equal((await failing.ask({ model: "claude-opus-5-5", max_tokens: 100, messages: [] })).status, 529);
+  assert.equal((await failing.accounts.me(failing.token)).monthMicros, 0);
+
+  const offline = await relayWith(async () => {
+    throw new TypeError("fetch failed");
+  });
+  const response = await offline.ask({ model: "claude-opus-5-5", max_tokens: 100, messages: [] });
+  assert.equal(response.status, 502);
+  assert.equal((await offline.accounts.me(offline.token)).monthMicros, 0);
+});

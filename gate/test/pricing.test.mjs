@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { costMicros } from "../src/pricing.mjs";
+import { costMicros, maxCostMicros } from "../src/pricing.mjs";
 
 const usage = (over = {}) => ({ input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, ...over });
 
@@ -38,4 +38,36 @@ test("an unknown model is priced like the most expensive one, so the cap errs sa
 
 test("each web search costs one cent on top of the tokens", () => {
   assert.equal(costMicros("claude-opus-5-5", usage({ server_tool_use: { web_search_requests: 3 } })), 30_000);
+});
+
+test("the most a request can cost counts every body byte as a token written to the 1-hour cache, plus all of max_tokens", () => {
+  // Opus 5.5: 1000 bytes x $4 x 2 + 100 out x $20.
+  assert.equal(maxCostMicros({ model: "claude-opus-5-5", bodyBytes: 1000, maxTokens: 100 }), 8_000 + 2_000);
+  assert.equal(maxCostMicros({ model: "claude-opus-5-5", bodyBytes: 1000, maxTokens: 100, fast: true }), 20_000);
+  // Without max_tokens the largest output any model allows is assumed.
+  assert.equal(maxCostMicros({ model: "claude-opus-5-5", bodyBytes: 0 }), 128_000 * 20);
+  // An unknown model is held at the highest prices.
+  assert.equal(maxCostMicros({ model: "new-model", bodyBytes: 1000, maxTokens: 100 }), 1000 * 10 * 2 + 100 * 50);
+});
+
+test("server tools add their per-use fee and the input their results bring", () => {
+  // Each use: one cent plus 100,000 result tokens at the input price ($4).
+  assert.equal(maxCostMicros({ model: "claude-opus-5-5", bodyBytes: 0, maxTokens: 0, serverToolUses: 2 }), 2 * (10_000 + 400_000));
+});
+
+test("the long-prompt price is used when it is the higher one", () => {
+  // Haiku 5.5: $0.5 in and $2.5 out over 100K prompt tokens.
+  assert.equal(maxCostMicros({ model: "claude-haiku-5-5", bodyBytes: 1000, maxTokens: 1000 }), 1000 * 0.5 * 2 + 1000 * 2.5);
+});
+
+test("the held amount is never below what the reply can really cost", () => {
+  const bodyBytes = 40_000; // a prompt can never hold more tokens than bytes
+  const held = maxCostMicros({ model: "claude-opus-5-5", bodyBytes, maxTokens: 2_000 });
+  const worst = costMicros("claude-opus-5-5", usage({
+    input_tokens: 0,
+    cache_creation_input_tokens: bodyBytes,
+    cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: bodyBytes },
+    output_tokens: 2_000,
+  }));
+  assert.ok(held >= worst, `${held} < ${worst}`);
 });

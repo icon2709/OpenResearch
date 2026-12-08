@@ -86,3 +86,15 @@ server that holds the operator's Anthropic **API key** (pay per use).
 Endpoint error wording, UI layout within the existing Settings style, retry
 behaviour for status refreshes, and translations beyond Korean and English
 (other locales start from the English text).
+
+## Cap enforcement (revised after review)
+
+The first version checked the cap before a request and added the cost after the
+reply, so a long reply near the cap, or requests arriving together, could pass
+it. Now every Messages request first holds its worst-case cost (body bytes as
+1-hour cache writes, all of `max_tokens`, server-tool allowances, fast mode x2)
+with one conditional add in the store (`addWithin`; DynamoDB `ConditionExpression`),
+and is refused before it reaches Anthropic if the hold does not fit. When the
+reply ends, is cut off, or fails, the hold is replaced by the real cost (0 for
+failures) in the month the request started. A crash mid-reply leaves the hold in
+place, which errs on the safe side.

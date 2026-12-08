@@ -64,3 +64,27 @@ export function costMicros(model, usage = {}) {
   total += count(usage.server_tool_use?.web_search_requests) * WEB_SEARCH_MICROS;
   return Math.ceil(total - 1e-6);
 }
+
+// The largest reply any model allows, for a request without max_tokens.
+const LARGEST_OUTPUT = 128_000;
+// What one server-tool use (a web search, a fetched page) can add to the
+// input: its results, generously.
+const TOKENS_PER_TOOL_RESULT = 100_000;
+
+/**
+ * The most a request can cost before Anthropic has answered it, in millionths
+ * of a dollar. A prompt never holds more tokens than its bytes, and the dearest
+ * way to send them is as a 1-hour cache write (2x input). The output is all of
+ * max_tokens. Held against the cap before the request is sent.
+ */
+export function maxCostMicros({ model, bodyBytes = 0, maxTokens, fast = false, serverToolUses = 0 }) {
+  const price = priceFor(model);
+  const inPrice = Math.max(price.input, price.longPrompt?.input ?? 0);
+  const outPrice = Math.max(price.output, price.longPrompt?.output ?? 0);
+  const output = Number.isFinite(maxTokens) && maxTokens >= 0 ? maxTokens : LARGEST_OUTPUT;
+  const uses = count(serverToolUses);
+  let total = count(bodyBytes) * inPrice * 2 + output * outPrice + uses * TOKENS_PER_TOOL_RESULT * inPrice;
+  if (fast) total *= 2;
+  total += uses * WEB_SEARCH_MICROS;
+  return Math.ceil(total - 1e-6);
+}

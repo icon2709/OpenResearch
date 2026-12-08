@@ -21,6 +21,7 @@ const MESSAGES = {
   rejected: [403, "운영자가 가입을 승인하지 않았습니다. 운영자에게 문의해 주세요."],
   suspended: [403, "운영자가 계정 사용을 잠시 멈췄습니다. 운영자에게 문의해 주세요."],
   over_cap: [403, "이번 달 AI 사용 한도에 닿았습니다. 운영자에게 한도를 늘려 달라고 해 주세요."],
+  request_over_cap: [403, "이 요청은 이번 달 남은 한도를 넘을 수 있어 보내지 않았습니다. 새 대화로 짧게 다시 하거나, 운영자에게 한도를 늘려 달라고 해 주세요."],
   bad_action: [400, "알 수 없는 작업입니다."],
   no_member: [404, "그런 회원이 없습니다."],
   bad_cap: [400, "한도는 0달러 이상으로 정해 주세요."],
@@ -119,6 +120,30 @@ export class Accounts {
     if (member.status !== "approved") fail(member.status);
     if ((await this.#monthMicros(member.id)) >= member.capMicros) fail("over_cap");
     return publicView(member);
+  }
+
+  /**
+   * Holds a request's worst-case cost against this month's cap before it is
+   * sent. The check and the hold are one step in the store, so requests that
+   * arrive together cannot pass the cap between them. Settle with closeRequest.
+   */
+  async openRequest(token, estimateMicros) {
+    const member = await this.#memberFor(token);
+    if (member.status !== "approved") fail(member.status);
+    const key = `usage#${member.id}#${monthOf(this.now())}`;
+    const hold = Math.max(0, Math.ceil(estimateMicros));
+    const total = await this.store.addWithin(key, "micros", hold, member.capMicros);
+    if (total === undefined) {
+      const used = (await this.store.get(key))?.micros ?? 0;
+      fail(used >= member.capMicros ? "over_cap" : "request_over_cap");
+    }
+    return { member: publicView(member), hold: { key, micros: hold } };
+  }
+
+  /** Replaces a request's held amount with what it really cost (0 if it failed). */
+  async closeRequest(hold, actualMicros) {
+    const difference = Math.max(0, Math.ceil(actualMicros || 0)) - hold.micros;
+    if (difference !== 0) await this.store.add(hold.key, "micros", difference);
   }
 
   async recordUsage(memberId, micros) {

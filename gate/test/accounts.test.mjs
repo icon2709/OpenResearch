@@ -91,3 +91,49 @@ test("the operator sees every member with this month's cost and can suspend or r
   await rejects(accounts.act("nobody", "approve"), "no_member");
   await rejects(accounts.act(member.id, "limit", { capUsd: -1 }), "bad_cap");
 });
+
+async function approvedWithCap(capUsd, now) {
+  const accounts = setup(now);
+  const { member } = await accounts.signup(song);
+  await accounts.act(member.id, "approve");
+  await accounts.act(member.id, "limit", { capUsd });
+  const { token } = await accounts.login(song);
+  return { accounts, member, token };
+}
+
+test("a request holds its worst-case cost against the cap before it is sent, then settles to the real cost", async () => {
+  const { accounts, token } = await approvedWithCap(1);
+  const first = await accounts.openRequest(token, 600_000);
+  assert.equal((await accounts.me(token)).monthMicros, 600_000);
+  await rejects(accounts.openRequest(token, 600_000), "request_over_cap");
+  await accounts.closeRequest(first.hold, 100_000);
+  assert.equal((await accounts.me(token)).monthMicros, 100_000);
+  const second = await accounts.openRequest(token, 600_000);
+  await accounts.closeRequest(second.hold, 0); // an answer that failed costs nothing
+  assert.equal((await accounts.me(token)).monthMicros, 100_000);
+});
+
+test("requests arriving together cannot pass the cap between them", async () => {
+  const { accounts, token } = await approvedWithCap(1);
+  const results = await Promise.allSettled(Array.from({ length: 10 }, () => accounts.openRequest(token, 300_000)));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 3);
+  assert.equal((await accounts.me(token)).monthMicros, 900_000);
+});
+
+test("a full month says so, and a request bigger than what is left gets its own reason", async () => {
+  const { accounts, member, token } = await approvedWithCap(1);
+  await accounts.recordUsage(member.id, 900_000);
+  await rejects(accounts.openRequest(token, 200_000), "request_over_cap");
+  await accounts.openRequest(token, 100_000);
+  await rejects(accounts.openRequest(token, 1), "over_cap");
+});
+
+test("a request that starts in one month settles in that month", async () => {
+  let clock = new Date("2026-12-31T14:59:00Z");
+  const { accounts, member, token } = await approvedWithCap(50, () => clock);
+  const { hold } = await accounts.openRequest(token, 5_000_000);
+  clock = new Date("2026-12-31T15:01:00Z"); // January in Korea
+  await accounts.closeRequest(hold, 1_000);
+  assert.equal((await accounts.me(token)).monthMicros, 0);
+  assert.equal((await accounts.store.get(`usage#${member.id}#2026-12`)).micros, 1_000);
+});
