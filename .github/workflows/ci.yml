@@ -212,6 +212,49 @@ jobs:
           path: target/release/orx.exe
           if-no-files-found: error
 
+      # PreLab ships Python and Git inside the installer (src/local/bundled.rs),
+      # so a new PC needs neither installed. Both are checked before packaging:
+      # Python by the version it reports, Git against GitHub's SHA-256.
+      - name: Stage the bundled Python and Git
+        if: ${{ !inputs.plan }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runtime = "$PWD\app-staging\runtime"
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+
+          $pythonVersion = '3.12.10'
+          Invoke-WebRequest "https://www.nuget.org/api/v2/package/python/$pythonVersion" -OutFile python.zip
+          Expand-Archive python.zip python-package
+          Move-Item python-package\tools app-staging\runtime\python
+          # A bare `python3` must reach this copy, not the Microsoft Store alias.
+          Copy-Item app-staging\runtime\python\python.exe app-staging\runtime\python\python3.exe
+          $reported = & app-staging\runtime\python\python3.exe -c "import sys; print('%d.%d.%d' % sys.version_info[:3])"
+          if ($reported -ne $pythonVersion) { throw "The bundled Python reports $reported, not $pythonVersion" }
+          # A new PC may lack the Visual C++ runtime; python.exe must carry its own.
+          foreach ($file in 'vcruntime140.dll', 'LICENSE.txt') {
+            if (-not (Test-Path "app-staging\runtime\python\$file")) { throw "The Python package has no $file" }
+          }
+
+          $release = Invoke-RestMethod https://api.github.com/repos/git-for-windows/git/releases/latest -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $asset = $release.assets | Where-Object { $_.name -match '^PortableGit-.*-64-bit\.7z\.exe$' } | Select-Object -First 1
+          if (-not $asset -or -not $asset.digest) { throw 'The latest Git for Windows release has no PortableGit with a SHA-256' }
+          Invoke-WebRequest $asset.browser_download_url -OutFile PortableGit.7z.exe
+          $sha = (Get-FileHash PortableGit.7z.exe -Algorithm SHA256).Hash.ToLower()
+          if ("sha256:$sha" -ne $asset.digest) { throw "$($asset.name) does not match GitHub's SHA-256" }
+          $extract = Start-Process -Wait -PassThru -FilePath .\PortableGit.7z.exe -ArgumentList '-y', "-o`"$runtime\git`""
+          if ($extract.ExitCode) { throw "Extracting $($asset.name) failed ($($extract.ExitCode))" }
+          # The extractor normally runs and deletes it (see src/local/portable_git.rs).
+          if (Test-Path "$runtime\git\post-install.bat") {
+            $setup = Start-Process -Wait -PassThru -WorkingDirectory "$runtime\git" -FilePath "$runtime\git\git-bash.exe" -ArgumentList '--no-needs-console', '--hide', '--no-cd', '--command=post-install.bat'
+            if ($setup.ExitCode) { throw "Git's post-install step failed ($($setup.ExitCode))" }
+          }
+          & app-staging\runtime\git\cmd\git.exe --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Output "Bundled Python $pythonVersion and $($asset.name)"
+
       # The same installer a release attaches, around this run's orx.exe.
       - name: Build the desktop app installer
         if: ${{ !inputs.plan }}
@@ -220,10 +263,53 @@ jobs:
           cargo build --release --locked --manifest-path windows/launcher/Cargo.toml
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force app-staging | Out-Null
-          Copy-Item windows/launcher/target/release/PreLab.exe, target/release/orx.exe app-staging
+          Copy-Item windows/launcher/target/release/PreLab.exe, target/release/orx.exe, LICENSE, NOTICE app-staging
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DSourceDir=$PWD\app-staging" "/DOutputDir=$PWD\app-installer" windows\PreLab.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # Install it the way a user would (per-user, no admin) and use what it
+      # put on disk: the bundled Python runs a study script, the bundled Git and
+      # its bash run, and the installed orx serves the simulator.
+      - name: Install the desktop app and use it
+        if: ${{ !inputs.plan }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Start-Process -Wait -PassThru -FilePath app-installer\PreLab-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if ($setup.ExitCode) { throw "PreLab-Setup.exe exited $($setup.ExitCode)" }
+          $app = "$env:LOCALAPPDATA\Programs\PreLab"
+          foreach ($file in 'PreLab.exe', 'orx.exe', 'runtime\python\python.exe', 'runtime\python\python3.exe', 'runtime\git\cmd\git.exe', 'runtime\git\bin\bash.exe') {
+            if (-not (Test-Path "$app\$file")) { throw "The install has no $file" }
+          }
+
+          $env:PYTHONUTF8 = '1'
+          $sample = & "$app\runtime\python\python3.exe" research-pack\skills\study-simulate\scripts\power_calc.py ttest --d 0.32
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (-not ($sample -join "`n").Contains('155')) { throw "power_calc.py printed: $sample" }
+          & "$app\runtime\git\cmd\git.exe" --version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$app\runtime\git\bin\bash.exe" -lc 'echo bash ok'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          $port = 4799
+          $server = Start-Process -PassThru -FilePath "$app\orx.exe" -ArgumentList 'up', '--port', "$port", '--no-browser', '--no-agent', '--no-telemetry' -RedirectStandardOutput orx-up.log -RedirectStandardError orx-up.err
+          try {
+            $base = "http://127.0.0.1:$port"
+            $ready = $false
+            foreach ($attempt in 1..60) {
+              try { Invoke-RestMethod "$base/api/settings/ui-state" | Out-Null; $ready = $true; break } catch { Start-Sleep -Seconds 2 }
+            }
+            if (-not $ready) { Get-Content orx-up.log, orx-up.err; throw 'The installed orx did not start' }
+            $paths = Invoke-RestMethod "$base/api/project-path/status"
+            if (-not $paths.gitVersion) { throw 'The installed orx finds no Git' }
+            $body = '{"design":"ancova2","mean_diff":8,"sd":25,"corr":0.85,"seed":1}'
+            $sim = Invoke-RestMethod -Method Post "$base/api/simulator/run" -ContentType 'application/json' -Headers @{ Origin = $base } -Body $body
+            if ($sim.result.simulated.n -ne 45) { throw "The simulator gave $($sim.result.simulated.n) per group, not 45" }
+            Write-Output "Installed PreLab runs: Git $($paths.gitVersion), simulator $($sim.result.simulated.n) per group"
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Upload the desktop app installer
         if: ${{ !inputs.plan }}

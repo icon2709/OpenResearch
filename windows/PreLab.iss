@@ -1,5 +1,7 @@
 ; PreLab-Setup.exe: a per-user install of the Windows desktop app
-; (PreLab.exe plus the orx.exe it starts) with a Start menu entry.
+; (PreLab.exe plus the orx.exe it starts) with a Start menu entry. It also
+; ships Python and Git under {app}\runtime (see src/local/bundled.rs), so a new
+; PC needs neither; the CI job stages them in <SourceDir>\runtime.
 ;
 ;   iscc /DAppVersion=<version> /DSourceDir=<dir with both exes> /DOutputDir=<dir> windows\PreLab.iss
 ;
@@ -51,6 +53,9 @@ Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm
 [Files]
 Source: "{#SourceDir}\PreLab.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\orx.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\PreLab"; Filename: "{app}\PreLab.exe"; AppUserModelID: "{#AppUserModelID}"
@@ -64,6 +69,8 @@ Filename: "{app}\PreLab.exe"; Description: "{cm:LaunchProgram,PreLab}"; Flags: n
 Type: filesandordirs; Name: "{app}\orx.exe.WebView2"
 Type: files; Name: "{app}\orx.exe.*.old"
 Type: filesandordirs; Name: "{app}\.orx-update-*"
+; Bytecode caches Python writes beside the files it ships.
+Type: filesandordirs; Name: "{app}\runtime"
 
 [Code]
 const

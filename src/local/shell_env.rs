@@ -57,34 +57,61 @@ pub fn search_path() -> Option<OsString> {
 }
 
 /// The PATH to search, extended by the registry's current PATH so a tool installed
-/// while orx runs is found without a restart, then by the Git orx installs.
+/// while orx runs is found without a restart, then by the Git orx installs. The
+/// Python PreLab's installer ships goes first, ahead of the Store alias.
 #[cfg(windows)]
 pub fn search_path() -> Option<OsString> {
-    let base = var("PATH");
-    let mut path = base.clone().unwrap_or_default();
-    let mut seen: Vec<String> = std::env::split_paths(&path)
-        .map(|dir| path_key(&dir))
-        .collect();
-    let added = registry_path()
+    let bundled = super::bundled::runtime();
+    let last = registry_path()
         .into_iter()
         .chain(super::portable_git::cmd_dir())
-        .filter(|dir| dir.is_absolute());
-    for dir in added {
-        let key = path_key(&dir);
-        if seen.contains(&key) {
-            continue;
-        }
-        seen.push(key);
-        if !path.is_empty() {
+        .collect();
+    compose_search_path(var("PATH"), bundled.python.into_iter().collect(), last)
+}
+
+/// `first`, then `base` unchanged, then the `last` entries it lacks. Relative
+/// entries are dropped: they name no fixed directory.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn compose_search_path(
+    base: Option<OsString>,
+    first: Vec<PathBuf>,
+    last: Vec<PathBuf>,
+) -> Option<OsString> {
+    let mut seen: Vec<String> = Vec::new();
+    let fresh = |dirs: Vec<PathBuf>, seen: &mut Vec<String>| -> Vec<OsString> {
+        dirs.into_iter()
+            .filter(|dir| {
+                dir.is_absolute() && {
+                    let key = path_key(dir);
+                    let new = !seen.contains(&key);
+                    seen.push(key);
+                    new
+                }
+            })
+            .map(PathBuf::into_os_string)
+            .collect()
+    };
+    let mut parts = fresh(first, &mut seen);
+    if let Some(base) = base.as_ref().filter(|base| !base.is_empty()) {
+        seen.extend(std::env::split_paths(base).map(|dir| path_key(&dir)));
+        parts.push(base.clone());
+    }
+    parts.extend(fresh(last, &mut seen));
+    if base.is_none() && parts.is_empty() {
+        return None;
+    }
+    let mut path = OsString::new();
+    for (index, part) in parts.iter().enumerate() {
+        if index > 0 {
             path.push(PATH_LIST_SEPARATOR);
         }
-        path.push(dir);
+        path.push(part);
     }
-    (base.is_some() || !path.is_empty()).then_some(path)
+    Some(path)
 }
 
 /// Windows paths compare case-insensitively, with or without a trailing separator.
-#[cfg(windows)]
+#[cfg_attr(not(windows), allow(dead_code))]
 fn path_key(dir: &std::path::Path) -> String {
     dir.to_string_lossy()
         .trim_end_matches(['\\', '/'])
@@ -348,6 +375,37 @@ pub fn parse_probe(stdout: &str, marker: &str) -> Option<HashMap<&'static str, O
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bundled_python_comes_first_and_other_additions_last() {
+        let dirs = |names: &[&str]| -> Vec<PathBuf> {
+            names
+                .iter()
+                .map(|name| std::env::temp_dir().join(name))
+                .collect()
+        };
+        let base = std::env::join_paths(dirs(&["System32", "WindowsApps"])).unwrap();
+        let path = compose_search_path(
+            Some(base),
+            dirs(&["runtime-python"]),
+            dirs(&["registry", "system32/", "runtime-git-cmd"]),
+        )
+        .unwrap();
+        let got: Vec<PathBuf> = std::env::split_paths(&path).collect();
+        // Python ahead of WindowsApps, whose python.exe opens the Microsoft Store;
+        // a directory already on PATH is not added twice.
+        assert_eq!(
+            got,
+            dirs(&[
+                "runtime-python",
+                "System32",
+                "WindowsApps",
+                "registry",
+                "runtime-git-cmd"
+            ])
+        );
+        assert_eq!(compose_search_path(None, Vec::new(), Vec::new()), None);
+    }
 
     #[cfg(unix)]
     #[test]

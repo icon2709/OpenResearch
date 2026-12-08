@@ -10,3 +10,13 @@ PreLab changes:
 - No self-update from OpenResearch releases.
 - Research workflow skills (research-pack/) for study planning, literature
   search and paper writing.
+- No coding agent is downloaded unless the user asks for one.
+
+Bundled with the Windows installer (PreLab-Setup.exe), under {app}\runtime:
+- Python (https://www.python.org), from the official "python" package on
+  nuget.org, under the Python Software Foundation License; its LICENSE.txt is
+  installed beside python.exe.
+- Git for Windows (https://gitforwindows.org), the PortableGit build from
+  https://github.com/git-for-windows/git/releases, under the GNU General Public
+  License version 2. Its license texts are installed with it, and its complete
+  source code is published at https://github.com/git-for-windows/git.

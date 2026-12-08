@@ -12,6 +12,7 @@ pub mod agent_skills;
 pub mod autonomy;
 pub mod bash;
 pub mod browser_cookies;
+pub mod bundled;
 pub mod chat;
 pub mod claude;
 pub mod codex;

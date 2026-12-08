@@ -14,9 +14,13 @@ fn base() -> Option<PathBuf> {
     dirs::data_local_dir().map(|dir| dir.join("OpenResearch"))
 }
 
-/// The installed copy's `cmd` directory, the one Git's own installer puts on PATH.
+/// The installed copy's `cmd` directory, the one Git's own installer puts on PATH:
+/// the Git PreLab's installer ships, else one downloaded here.
 #[cfg(windows)]
 pub fn cmd_dir() -> Option<PathBuf> {
+    if let Some(bundled) = super::bundled::runtime().git_cmd {
+        return Some(bundled);
+    }
     let dir = base()?.join("PortableGit").join("cmd");
     dir.join("git.exe").is_file().then_some(dir)
 }

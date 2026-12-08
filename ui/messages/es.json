@@ -271,7 +271,7 @@
   "onboarding_searching_alpha_xiv": "Buscando en alphaXiv…",
   "onboarding_selected": "Seleccionado",
   "onboarding_setting_things_up": "Preparando todo…",
-  "onboarding_no_agent_still_continue": "Puedes continuar sin una herramienta de IA. El simulador de investigación y la biblioteca funcionan de inmediato; para chatear con IA, configura una más tarde desde la lista de arriba.",
+  "onboarding_no_agent_still_continue": "Puedes continuar sin una herramienta de IA. El simulador de investigación y la biblioteca funcionan de inmediato. Para chatear con IA, pulsa Instalar junto a Claude Code e inicia sesión con tu propia cuenta de Claude; no necesitas las demás herramientas.",
   "onboarding_signed_in": "Sesión iniciada",
   "onboarding_step_1_of_2": "· Paso 1 de 2",
   "onboarding_step_2_of_2": "· Paso 2 de 2",
