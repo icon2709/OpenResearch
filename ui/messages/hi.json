@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "जाँच हटाएँ",
   "library_checked_on": "{date} को व्यक्ति ने जाँचा",
   "library_check_failed": "जाँच सहेजी नहीं जा सकी: {error}",
+  "library_caution": "कमज़ोर साक्ष्य",
+  "library_caution_hint": "इस शोधपत्र का हवाला देते समय इसका उल्लेख करें।",
   "library_block_intervention": "हस्तक्षेप",
   "library_block_design": "डिज़ाइन",
   "library_block_protocol": "EMS सेटिंग",

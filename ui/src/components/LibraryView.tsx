@@ -1,6 +1,6 @@
 // 논문 서재: the researcher's own paper PDFs, organized and searchable.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, Calendar, Check, ChevronRight, Download, FolderInput, Search, Users, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Calendar, Check, ChevronRight, Download, FolderInput, Search, TriangleAlert, Users, X } from "lucide-react";
 import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   importLibraryFolder,
@@ -18,6 +18,7 @@ import { m } from "../paraglide/messages.js";
 import {
   AXES,
   cardFacts,
+  detailCautions,
   detailRows,
   expandQuery,
   findPhrase,
@@ -503,6 +504,7 @@ function PaperCard({
   const title = titleOf(paper);
   const terms = hit?.matched ?? [];
   const facts = cardFacts(paper.details, korean);
+  const cautions = detailCautions(paper.details);
   const snippet = hit?.snippets[0];
   const subjects = categoryBadges(paper, "subject", korean);
   const intervention = [
@@ -518,7 +520,13 @@ function PaperCard({
           <span className="inline-flex items-center gap-1 tabular-nums"><Users size={12} />{m.library_sample({ count: facts.sampleSize })}</span>
         )}
         {paper.meta.lang && <span>{paper.meta.lang === "ko" ? m.library_lang_ko() : m.library_lang_en()}</span>}
-        {paper.details && <DetailsBadge details={paper.details} className="ms-auto" />}
+        {cautions.length > 0 && (
+          <Badge size="small" variant="neu" className="ms-auto gap-1 text-accent-red" title={cautions.map((c) => c.note).join("\n")}>
+            <TriangleAlert size={11} aria-hidden="true" />
+            {m.library_caution()}
+          </Badge>
+        )}
+        {paper.details && <DetailsBadge details={paper.details} className={cautions.length ? "" : "ms-auto"} />}
       </div>
       <button
         type="button"
@@ -681,8 +689,9 @@ function StudyDetails({
   }
   const rows = detailRows(details, korean);
   const results = details.results ?? [];
+  const cautions = detailCautions(details);
   const hasChange = results.some((row) => row.change);
-  if (!rows.length && !results.length) return null;
+  if (!rows.length && !results.length && !cautions.length) return null;
   const pageButton = (page: number, quote: string) => (
     <button
       type="button"
@@ -700,6 +709,25 @@ function StudyDetails({
         {m.library_details_toggle()}
         <DetailsBadge details={details} className="ms-1" />
       </Button>
+      {cautions.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-accent-red-subtle px-4 py-3 text-sm">
+          <div className="mb-1.5 flex items-center gap-1.5 font-medium text-accent-red">
+            <TriangleAlert size={14} aria-hidden="true" />
+            {m.library_caution()}
+          </div>
+          <ul className="m-0 flex list-disc flex-col gap-1 ps-5">
+            {cautions.map((caution, i) => (
+              <li key={i} className="leading-relaxed text-text">
+                {caution.note}
+                {caution.evidence.map((quote, j) => (
+                  <span key={j}>{pageButton(quote.page, quote.quote)}</span>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 mb-0 text-xs text-subtext">{m.library_caution_hint()}</p>
+        </div>
+      )}
       {open && (
         <div className="mt-3 rounded-2xl bg-neu px-4 py-3.5 shadow-neu-raised">
           <dl className="m-0 grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm">

@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "إلغاء المراجعة",
   "library_checked_on": "راجعه شخص في {date}",
   "library_check_failed": "تعذّر حفظ المراجعة: {error}",
+  "library_caution": "أدلة ضعيفة",
+  "library_caution_hint": "اذكر ذلك عند الاستشهاد بالورقة.",
   "library_block_intervention": "التدخل",
   "library_block_design": "التصميم",
   "library_block_protocol": "إعدادات EMS",

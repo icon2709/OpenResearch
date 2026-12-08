@@ -98,6 +98,20 @@ def load(library: Path) -> list[dict]:
     return papers
 
 
+def cautions(library: Path, paper_id: str) -> list[dict]:
+    """Notes on weak evidence saved with the paper's study details, with their pages."""
+    try:
+        details = json.loads((library / "details" / f"{paper_id}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for item in details.get("cautions") or [] if isinstance(details, dict) else []:
+        if isinstance(item, dict) and isinstance(item.get("note"), str) and item["note"].strip():
+            pages = [q.get("page") for q in item.get("evidence") or [] if isinstance(q, dict)]
+            out.append({"note": item["note"], "pages": [n for n in pages if isinstance(n, int)]})
+    return out
+
+
 def search(library: Path, groups, collection=None, include_materials=False, limit=20) -> list[dict]:
     hits = []
     for p in load(library):
@@ -139,6 +153,7 @@ def search(library: Path, groups, collection=None, include_materials=False, limi
                 "score": score,
                 "in_title": in_title,
                 "snippets": [{"page": i + 1, "text": snippet(p["pages"][i], v[2])} for i, v in ranked],
+                "cautions": cautions(library, p["id"]),
             })
     hits.sort(key=lambda h: (-h["score"], h["id"]))
     return hits[:limit]

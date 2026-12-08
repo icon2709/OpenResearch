@@ -86,6 +86,16 @@ class LibrarySearchTest(unittest.TestCase):
         self.assertEqual(run("study-kr-search", "library_search", "근력", "--library", self.tmp / "none").returncode, 3)
         self.assertEqual(run("study-kr-search", "library_search", "  ", "--library", self.lib).returncode, 2)
 
+    def test_results_carry_the_cautions_saved_with_a_papers_details(self):
+        (self.lib / "details").mkdir()
+        caution = {"note": "대조군 없음", "evidence": [{"page": 1, "quote": "중년여성의 근력은 증가하였다"}]}
+        (self.lib / "details" / f"{'b' * 16}.json").write_text(
+            json.dumps({"fields": {}, "cautions": [caution]}, ensure_ascii=False), encoding="utf-8")
+        hits = {h["id"]: h for h in ls.search(self.lib, [["근력", "strength"]], include_materials=True)}
+        self.assertEqual(hits["b" * 16]["cautions"], [{"note": "대조군 없음", "pages": [1]}])
+        self.assertEqual(hits["a" * 16]["cautions"], [])
+        self.assertEqual(hits["c" * 16]["cautions"], [])
+
     def test_paper_text_is_saved_for_citation_checking(self):
         out = self.tmp / "study" / "pdfs" / "hong2018.txt"
         r = run("study-kr-search", "library_search", "--export-text", "b" * 16, "--out", out, "--library", self.lib)

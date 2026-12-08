@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "確認を取り消す",
   "library_checked_on": "{date} に人が確認",
   "library_check_failed": "確認を保存できませんでした: {error}",
+  "library_caution": "根拠に注意",
+  "library_caution_hint": "引用するときはこの点も伝えてください。",
   "library_block_intervention": "介入",
   "library_block_design": "研究デザイン",
   "library_block_protocol": "EMS条件",

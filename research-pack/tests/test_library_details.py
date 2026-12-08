@@ -94,6 +94,23 @@ class DetailsCheckTest(unittest.TestCase):
         codes = sorted(p.split()[0] + " " + p.split()[1] for p in ld.check(d, self.pages))
         self.assertEqual(codes, ["BAD_CATEGORY categories.colour", "BAD_CATEGORY categories.ems_tech"])
 
+    def test_cautions_need_a_note_and_quotes_that_back_its_numbers(self):
+        d = good_details()
+        d["cautions"] = [{"note": "통제군 10명은 운동을 하지 않음. 85 Hz 한 가지만 씀",
+                          "evidence": [{"page": 1, "quote": "통제군 10명이었다"},
+                                       {"page": 2, "quote": "주파수는 85 Hz였다"}]}]
+        self.assertEqual(ld.check(d, self.pages), [])
+
+        d["cautions"] = [{"note": "주 3회군 12명", "evidence": [{"page": 1, "quote": "주 1회군 10명"}]}]
+        self.assertIn("VALUE_NOT_IN_QUOTE cautions[0]", ld.check(d, self.pages)[0])
+
+        d["cautions"] = [{"note": "문장이 본문에 없음", "evidence": [{"page": 1, "quote": "무작위로 배정하지 않았다"}]}]
+        self.assertIn("QUOTE_NOT_FOUND cautions[0].evidence[0]", ld.check(d, self.pages)[0])
+
+        d["cautions"] = [{"note": "근거 없음", "evidence": []}, {"evidence": [{"page": 1, "quote": "통제군 10명이었다"}]}, "글"]
+        codes = [p.split()[0] + " " + p.split()[1] for p in ld.check(d, self.pages)]
+        self.assertEqual(codes, ["BAD_CAUTION cautions[0]", "BAD_CAUTION cautions[1]", "BAD_CAUTION cautions[2]"])
+
     def test_spacing_and_letter_form_differences_are_ignored(self):
         d = good_details()
         d["fields"]["sample_size"]["quote"] = unicodedata.normalize("NFD", "중년여성  30명으로")

@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "Undo check",
   "library_checked_on": "Checked by a person on {date}",
   "library_check_failed": "Could not save the check: {error}",
+  "library_caution": "Weak evidence",
+  "library_caution_hint": "Mention this when you cite the paper.",
   "library_block_intervention": "Intervention",
   "library_block_design": "Design",
   "library_block_protocol": "EMS settings",

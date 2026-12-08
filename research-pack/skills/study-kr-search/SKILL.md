@@ -20,7 +20,9 @@ python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body el
 
 - 인자 하나가 한 묶음이다. 묶음 안은 `|`로 나눈 말 중 하나만 나와도 되고, 모든 묶음이 나와야 한다.
   한국어와 영어 표현을 함께 넣는다(국문·영문 논문이 섞여 있다).
-- 출력은 JSON이다: `results`(각 항목: `id`, `title`, `year`, `doi`, `collections`, `pdf`, `snippets`(쪽 번호와 본문 구절)).
+- 출력은 JSON이다: `results`(각 항목: `id`, `title`, `year`, `doi`, `collections`, `pdf`, `snippets`(쪽 번호와 본문 구절),
+  `cautions`(근거 주의 메모와 쪽 번호)).
+- `cautions`가 있는 논문을 인용할 때는 그 메모를 사용자에게 함께 알리고, 그 논문만으로 주장을 세우지 않는다.
   설명서·브로셔는 빠진다(`--include-materials`로 포함).
 - 종료 코드 3은 서재가 아직 없다는 뜻이다. 앱의 "논문 서재"에서 논문 폴더를 가져오도록 사용자에게 안내한다.
 - 서재 논문을 인용하려면 본문을 연구 폴더로 옮겨 인용 검증에 쓴다:
@@ -50,6 +52,10 @@ python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body el
      더하거나 나눠 새로 만든 숫자(예: 탈락자 합계)는 적지 않는다.
    - 논문에 없는 항목은 빼 둔다. EMS 연구가 아니면 EMS 항목을 비운다.
    - 설명 값은 한국어로 짧게 쓰되 근거 문장의 뜻을 넘지 않는다.
+   - 근거가 약한 점(초록과 본문이 다름, 표의 p값이 유의하지 않음, 무작위 배정 아님, 대조군 없음, 저자가 장비 회사
+     사람 등)은 값 칸에 섞지 않고 `cautions`에 적는다. 메모마다 근거 문장을 하나 이상 붙인다:
+     `"cautions": [{"note": "초록은 감소, 본문은 증가로 적음", "evidence": [{"page": 1, "quote": "..."}, {"page": 6, "quote": "..."}]}]`
+     메모에 든 숫자는 근거 문장 중 하나에 있어야 한다. 앱에서 "근거 주의"로 보인다.
 3. `library_details.py check <파일> --id <id>`로 검사하고, 통과하면 `save`로 저장한다.
    검사를 통과하려고 문장이나 숫자를 바꾸지 않는다. 틀린 값을 고치거나 뺀다.
 4. 저장된 정리는 "AI 정리 · 사람 확인 전"으로 보인다. 인용하기 전에 사용자가 PDF와 맞춰 보도록 안내한다.

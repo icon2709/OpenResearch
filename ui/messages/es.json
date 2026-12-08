@@ -1367,6 +1367,8 @@
   "library_unmark_checked": "Deshacer revisión",
   "library_checked_on": "Revisado por una persona el {date}",
   "library_check_failed": "No se pudo guardar la revisión: {error}",
+  "library_caution": "Evidencia débil",
+  "library_caution_hint": "Menciónalo al citar el artículo.",
   "library_block_intervention": "Intervención",
   "library_block_design": "Diseño",
   "library_block_protocol": "Parámetros EMS",
