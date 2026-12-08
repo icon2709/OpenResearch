@@ -21,9 +21,10 @@ pub const SELF_UPDATE: bool = false;
 pub const AUTO_INSTALL_AGENT: bool = false;
 
 /// The PreLab members gate (`gate/`): sign-up, the operator's approval, and
-/// Claude for approved members on the operator's API key. `None` until it is
-/// deployed; `PRELAB_GATE_URL` overrides it.
-pub const GATE_URL: Option<&str> = None;
+/// Claude for approved members on the operator's API key. Deployed to AWS
+/// Seoul by gate/deploy.sh; `PRELAB_GATE_URL` overrides it.
+pub const GATE_URL: Option<&str> =
+    Some("https://k5okkonlwcx7nr2ayq6t2w6k6q0rohjx.lambda-url.ap-northeast-2.on.aws");
 
 /// Windows single-instance mutex; also the installer's AppMutex
 /// (windows/PreLab.iss). Distinct from upstream's, so PreLab and an installed
