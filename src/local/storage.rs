@@ -13,6 +13,75 @@ use super::git;
 
 pub async fn prepare() -> Result<()> {
     tokio::task::spawn_blocking(|| {
+        move_legacy_cache()?;
+        // Best effort: a failed repair must not keep the app from opening.
+        if let Err(error) = follow_moved_home() {
+            eprintln!("Could not update project folders after a move: {error}");
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|error| anyhow!("Repository migration failed: {error}"))?
+}
+
+/// Data copied from another computer still names the old home folder
+/// (`/Users/old/PreLab/study`). When such a folder is missing but the same place
+/// under this home exists, point projects, worktrees and remotes there.
+fn follow_moved_home() -> Result<()> {
+    let Some(home) = dirs::home_dir() else {
+        return Ok(());
+    };
+    let home = normalize(&home)?;
+    let data = normalize(&crate::store::data_dir())?;
+    if previous_home(&data, &home)?.is_none() {
+        return Ok(());
+    }
+    let mut lock = crate::store::open_lifecycle_lock()?;
+    let Ok(_guard) = lock.try_write() else {
+        // Another PreLab process is running; it repaired (or will repair) at its start.
+        return Ok(());
+    };
+    follow_home(&data, &home)
+}
+
+fn follow_home(data: &Path, home: &Path) -> Result<()> {
+    match previous_home(data, home)? {
+        Some(old) => repair_paths(data, &[(old, home.to_path_buf())]),
+        None => Ok(()),
+    }
+}
+
+fn previous_home(data: &Path, home: &Path) -> Result<Option<PathBuf>> {
+    let db = data.join("orx.db");
+    if !db.exists() {
+        return Ok(None);
+    }
+    let connection =
+        rusqlite::Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let mut statement = connection.prepare("SELECT repo_path FROM local_projects")?;
+    let paths = statement
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(paths
+        .iter()
+        .find_map(|path| old_home_of(Path::new(path), home)))
+}
+
+/// `/Users/old/PreLab/x` gives `/Users/old` when it is missing here, sits next to
+/// this home, and `<home>/PreLab/x` exists.
+fn old_home_of(path: &Path, home: &Path) -> Option<PathBuf> {
+    if path.exists() || path.starts_with(home) {
+        return None;
+    }
+    let parent = home.parent()?;
+    let mut parts = path.strip_prefix(parent).ok()?.components();
+    let old = parent.join(parts.next()?);
+    let rest = parts.as_path();
+    (!rest.as_os_str().is_empty() && home.join(rest).exists()).then_some(old)
+}
+
+fn move_legacy_cache() -> Result<()> {
+    {
         let source = normalize(&git::legacy_cache_root())?;
         let target = normalize(&crate::store::data_dir())?;
         if source == target {
@@ -33,9 +102,7 @@ pub async fn prepare() -> Result<()> {
             anyhow!("Repository storage needs to move. Close other OpenResearch processes and retry; no live files were moved.")
         })?;
         migrate(&source, &target, false)
-    })
-    .await
-    .map_err(|error| anyhow!("Repository migration failed: {error}"))?
+    }
 }
 
 fn mappings(source: &Path, target: &Path) -> [(PathBuf, PathBuf); 2] {
@@ -1029,5 +1096,59 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("interrupted"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn data_copied_from_another_home_follows_the_new_home() {
+        let tmp = git::TemporaryDirectory::new("orx-moved-home").unwrap();
+        let root = normalize(tmp.path()).unwrap();
+        let old_home = root.join("olduser");
+        let home = root.join("newuser");
+        let repo = home.join("PreLab/study");
+        init(&repo);
+        let data = home.join(".local/share/prelab");
+        let store = Store::open_at(data.clone()).unwrap();
+        super::super::projects::create_project(
+            &store,
+            "study",
+            &repo.to_string_lossy(),
+            Default::default(),
+        )
+        .unwrap();
+        // As recorded on the old computer, before the folders were copied here.
+        store
+            .relocate_project_paths(&[(
+                repo.to_string_lossy().into_owned(),
+                old_home.join("PreLab/study").to_string_lossy().into_owned(),
+            )])
+            .unwrap();
+        assert_eq!(previous_home(&data, &home).unwrap(), Some(old_home));
+        follow_home(&data, &home).unwrap();
+        assert_eq!(
+            store.list_local_projects().unwrap()[0].repo_path,
+            repo.to_string_lossy()
+        );
+        assert_eq!(previous_home(&data, &home).unwrap(), None);
+    }
+
+    #[test]
+    fn a_missing_folder_is_left_alone_unless_this_home_has_it() {
+        let tmp = git::TemporaryDirectory::new("orx-home-guess").unwrap();
+        let root = normalize(tmp.path()).unwrap();
+        let home = root.join("newuser");
+        std::fs::create_dir_all(home.join("PreLab/here")).unwrap();
+        let old = |rest: &str| root.join("olduser").join(rest);
+        assert_eq!(
+            old_home_of(&old("PreLab/here"), &home),
+            Some(root.join("olduser"))
+        );
+        assert_eq!(old_home_of(&old("PreLab/gone"), &home), None);
+        assert_eq!(old_home_of(&home.join("PreLab/gone"), &home), None);
+        assert_eq!(old_home_of(&root.join("olduser"), &home), None);
+        assert_eq!(
+            old_home_of(Path::new("/elsewhere/PreLab/here"), &home),
+            None
+        );
     }
 }
