@@ -1339,7 +1339,7 @@
   "library_results": "{count}편",
   "library_no_results": "찾는 말이 들어간 논문이 없습니다. 다른 말로 찾거나 분류를 풀어 보세요.",
   "library_empty_title": "논문 PDF 폴더를 가져오세요",
-  "library_empty_body": "폴더 안의 PDF를 이 앱의 서재로 복사합니다. 원본 파일은 그대로 둡니다. 하위 폴더는 모음이 됩니다(예: 송정은 논문). 본문은 이 컴퓨터 안에서만 읽습니다.",
+  "library_empty_body": "폴더 안의 PDF를 이 앱의 서재로 복사합니다. 원본 파일은 그대로 둡니다. 하위 폴더는 모음이 됩니다(예: 학위 논문). 본문은 이 컴퓨터 안에서만 읽습니다.",
   "library_view": "보기",
   "library_download": "PDF 받기",
   "library_page": "{page}쪽",

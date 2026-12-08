@@ -18,8 +18,8 @@ def make_library(root: Path) -> Path:
     papers = [
         {"id": "a" * 16, "fileName": "2013_older.pdf", "collections": ["EMS논문"], "indexed": True,
          "meta": {"title": "WB-EMS in older women", "year": 2013, "doi": "10.1/x", "material": False, "pages": 2}},
-        {"id": "b" * 16, "fileName": "2018_빈도 송정은 박사.pdf", "collections": ["송정은 논문"], "indexed": True,
-         "meta": {"title": "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향", "year": 2018, "material": False, "pages": 1}},
+        {"id": "b" * 16, "fileName": "2018_빈도 홍길동 박사.pdf", "collections": ["홍길동 논문"], "indexed": True,
+         "meta": {"title": "WB-EMS 트레이닝 빈도에 따른 근력 변화", "year": 2018, "material": False, "pages": 1}},
         {"id": "c" * 16, "fileName": "바디텍 브로셔.pdf", "collections": ["EMS논문"], "indexed": True,
          "meta": {"title": "바디텍 브로셔", "material": True, "pages": 1}},
     ]
@@ -52,16 +52,16 @@ class LibrarySearchTest(unittest.TestCase):
         self.assertEqual(sorted(h["id"] for h in both), ["b" * 16, "c" * 16])
 
     def test_collection_filter_and_short_words(self):
-        self.assertEqual(ls.search(self.lib, [["ems"]], collection="송정은 논문")[0]["id"], "b" * 16)
+        self.assertEqual(ls.search(self.lib, [["ems"]], collection="홍길동 논문")[0]["id"], "b" * 16)
         self.assertEqual(ls.search(self.lib, [["pain"]]), [])
 
     def test_collection_names_match_in_either_letter_form(self):
         catalog = json.loads((self.lib / "library.json").read_text(encoding="utf-8"))
-        catalog["papers"][1]["collections"] = [unicodedata.normalize("NFD", "송정은 논문")]
+        catalog["papers"][1]["collections"] = [unicodedata.normalize("NFD", "홍길동 논문")]
         (self.lib / "library.json").write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
-        hits = ls.search(self.lib, [["wb-ems"]], collection="송정은 논문")
+        hits = ls.search(self.lib, [["wb-ems"]], collection="홍길동 논문")
         self.assertEqual([h["id"] for h in hits], ["b" * 16])
-        self.assertEqual(hits[0]["collections"], ["송정은 논문"])
+        self.assertEqual(hits[0]["collections"], ["홍길동 논문"])
 
     def test_groups_come_from_bar_separated_arguments(self):
         self.assertEqual(ls.parse_groups(["근력|muscle strength", " 노인 | elderly "]),
@@ -81,13 +81,13 @@ class LibrarySearchTest(unittest.TestCase):
         out = json.loads(r.stdout)
         self.assertEqual(out["total"], 2)
         first = out["results"][0]
-        self.assertIn(first["title"], ("WB-EMS in older women", "WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향"))
+        self.assertIn(first["title"], ("WB-EMS in older women", "WB-EMS 트레이닝 빈도에 따른 근력 변화"))
         self.assertIn("pdf", first)
         self.assertEqual(run("study-kr-search", "library_search", "근력", "--library", self.tmp / "none").returncode, 3)
         self.assertEqual(run("study-kr-search", "library_search", "  ", "--library", self.lib).returncode, 2)
 
     def test_paper_text_is_saved_for_citation_checking(self):
-        out = self.tmp / "study" / "pdfs" / "song2018.txt"
+        out = self.tmp / "study" / "pdfs" / "hong2018.txt"
         r = run("study-kr-search", "library_search", "--export-text", "b" * 16, "--out", out, "--library", self.lib)
         self.assertEqual(r.returncode, 0, r.stderr)
         text = out.read_text(encoding="utf-8")

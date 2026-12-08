@@ -1,6 +1,6 @@
 ---
 name: study-kr-search
-description: "우리 논문 서재와 국내 학술지(KCI) 검색. 선행연구를 찾을 때 연구실이 가진 논문 PDF(논문 서재, 송정은 박사 논문 포함)를 먼저 찾고, 그다음 한국어 문헌·KCI 등재지 논문을 찾는다. 해외 문헌은 orx-lit-review를 쓴다."
+description: "우리 논문 서재와 국내 학술지(KCI) 검색. 선행연구를 찾을 때 연구실이 가진 논문 PDF(논문 서재)를 먼저 찾고, 그다음 한국어 문헌·KCI 등재지 논문을 찾는다. 해외 문헌은 orx-lit-review를 쓴다."
 ---
 
 # 국내 문헌 검색 (KCI)
@@ -10,12 +10,12 @@ description: "우리 논문 서재와 국내 학술지(KCI) 검색. 선행연구
 
 ## 먼저: 우리 논문 서재
 
-연구실이 이미 가진 논문 PDF는 PreLab 앱의 "논문 서재"에 모여 있다(송정은 박사 논문 모음 포함).
+연구실이 이미 가진 논문 PDF는 PreLab 앱의 "논문 서재"에 모여 있고, 하위 폴더별 모음으로 나뉜다.
 KCI나 해외 검색보다 먼저 여기서 찾는다. 이 컴퓨터 안에서만 찾고 네트워크를 쓰지 않는다.
 
 ```sh
 python3 <skills>/study-kr-search/scripts/library_search.py "근력|muscle strength|strength" "중년|middle-aged"
-python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body electromyostimulation" --collection "송정은 논문"
+python3 <skills>/study-kr-search/scripts/library_search.py "WB-EMS|whole-body electromyostimulation" --collection "학위 논문"
 ```
 
 - 인자 하나가 한 묶음이다. 묶음 안은 `|`로 나눈 말 중 하나만 나와도 되고, 모든 묶음이 나와야 한다.

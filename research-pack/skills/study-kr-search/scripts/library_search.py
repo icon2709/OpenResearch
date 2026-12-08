@@ -165,7 +165,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="우리 논문 서재 검색")
     parser.add_argument("groups", nargs="*", help='묶음마다 "말|동의어|..."')
     parser.add_argument("--library", help="서재 폴더(기본: PreLab 데이터 폴더의 library)")
-    parser.add_argument("--collection", help='이 모음만(예: "송정은 논문")')
+    parser.add_argument("--collection", help='이 모음만(예: "학위 논문")')
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--include-materials", action="store_true", help="설명서·브로셔도 포함")
     parser.add_argument("--export-text", metavar="ID", help="이 논문의 본문을 --out 파일로 저장(인용 검증용)")

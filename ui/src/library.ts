@@ -121,7 +121,7 @@ export function isMaterial(fileName: string): boolean {
   return MATERIAL.test(fileName);
 }
 
-/** `2018_제목 송정은 박사.pdf` -> year 2018, title "제목". Underscores read as spaces
+/** `2018_제목 홍길동 박사.pdf` -> year 2018, title "제목". Underscores read as spaces
  * when the name has no year prefix. */
 export function parseFileName(fileName: string): { year: number | null; title: string } {
   let base = fileName.replace(/\.[a-z0-9]+$/i, "");

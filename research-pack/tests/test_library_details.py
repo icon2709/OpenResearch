@@ -16,7 +16,7 @@ PID = "b" * 16
 def make_library(root: Path) -> Path:
     lib = root / "library"
     (lib / "text").mkdir(parents=True)
-    papers = [{"id": PID, "fileName": "2018_빈도.pdf", "collections": ["송정은 논문"], "indexed": True,
+    papers = [{"id": PID, "fileName": "2018_빈도.pdf", "collections": ["홍길동 논문"], "indexed": True,
                "meta": {"title": "빈도", "pages": 2}}]
     (lib / "library.json").write_text(json.dumps({"papers": papers}, ensure_ascii=False), encoding="utf-8")
     pages = ["연구대상은 40-59세 중년여성 30명으로 주 1회군 10명, 주 2회군 10명, 통제군 10명이었다.",

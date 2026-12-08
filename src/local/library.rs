@@ -186,7 +186,7 @@ impl Library {
     /// Copy every PDF under `folder` into the library. A PDF directly in the
     /// folder joins a collection named after the folder; one in a subfolder
     /// joins a collection named after that top-level subfolder (so
-    /// `EMS논문/송정은 논문/a.pdf` lands in "송정은 논문").
+    /// `EMS논문/홍길동 논문/a.pdf` lands in "홍길동 논문").
     pub fn import(&self, folder: &Path) -> Result<ImportReport> {
         if !folder.is_dir() {
             return Err(anyhow!("폴더가 아닙니다: {}", folder.display()));
@@ -670,12 +670,12 @@ mod tests {
 
     fn folder_with_papers() -> PathBuf {
         let src = temp("src").join("EMS논문");
-        std::fs::create_dir_all(src.join("송정은 논문")).unwrap();
+        std::fs::create_dir_all(src.join("홍길동 논문")).unwrap();
         std::fs::write(src.join("2013_wb-ems.pdf"), pdf("a")).unwrap();
-        std::fs::write(src.join("송정은 논문").join("2018_빈도.pdf"), pdf("b")).unwrap();
+        std::fs::write(src.join("홍길동 논문").join("2018_빈도.pdf"), pdf("b")).unwrap();
         // the same paper again, in the subfolder
-        std::fs::write(src.join("송정은 논문").join("2013 copy.PDF"), pdf("a")).unwrap();
-        std::fs::write(src.join("송정은 논문").join("sensors.docx"), b"PK").unwrap();
+        std::fs::write(src.join("홍길동 논문").join("2013 copy.PDF"), pdf("a")).unwrap();
+        std::fs::write(src.join("홍길동 논문").join("sensors.docx"), b"PK").unwrap();
         std::fs::write(src.join("broken.pdf"), b"not a pdf").unwrap();
         std::fs::write(src.join(".hidden.pdf"), pdf("c")).unwrap();
         src
@@ -688,7 +688,7 @@ mod tests {
         let report = lib.import(&src).unwrap();
         assert_eq!(report.added, 2);
         assert_eq!(report.already, 1);
-        assert_eq!(report.skipped, vec!["송정은 논문/sensors.docx".to_string()]);
+        assert_eq!(report.skipped, vec!["홍길동 논문/sensors.docx".to_string()]);
         assert_eq!(report.failed.len(), 1);
         assert!(report.failed[0].starts_with("broken.pdf"));
 
@@ -698,13 +698,13 @@ mod tests {
             .iter()
             .find(|p| p.file_name == "2013_wb-ems.pdf")
             .unwrap();
-        assert_eq!(first.collections, vec!["EMS논문", "송정은 논문"]);
-        let song = papers
+        assert_eq!(first.collections, vec!["EMS논문", "홍길동 논문"]);
+        let phd = papers
             .iter()
             .find(|p| p.file_name == "2018_빈도.pdf")
             .unwrap();
-        assert_eq!(song.collections, vec!["송정은 논문"]);
-        assert!(lib.paper_path(&song.id).unwrap().is_file());
+        assert_eq!(phd.collections, vec!["홍길동 논문"]);
+        assert!(lib.paper_path(&phd.id).unwrap().is_file());
 
         // importing again adds nothing
         let again = lib.import(&src).unwrap();
@@ -759,7 +759,7 @@ mod tests {
                     .into(),
             ],
             PaperMeta {
-                title: Some("WB-EMS트레이닝의 빈도가 중년여성에게 미치는 영향".into()),
+                title: Some("WB-EMS 트레이닝 빈도에 따른 근력 변화".into()),
                 ..PaperMeta::default()
             },
         )
