@@ -516,6 +516,7 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/library/papers/{id}/file", get(library_paper_file))
         .route("/api/library/papers/{id}/index", post(library_index))
         .route("/api/library/papers/{id}/text", get(library_text))
+        .route("/api/library/papers/{id}/checked", post(library_checked))
         .route("/api/git/install", post(install_git))
         .route("/api/projects", get(list_projects).post(create_project))
         .route(
@@ -1489,6 +1490,27 @@ async fn library_text(Path(id): Path<String>) -> ApiResult {
     blocking_api(move || {
         let pages = paper_library().pages(&id).map_err(|_| not_found("paper"))?;
         Ok(Json(json!({ "pages": pages })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+struct LibraryCheckedBody {
+    checked: bool,
+    /// The person's local date, `YYYY-MM-DD`.
+    date: String,
+}
+
+/// A person marks a paper's study details as checked against the PDF (or undoes it).
+async fn library_checked(
+    Path(id): Path<String>,
+    Json(body): Json<LibraryCheckedBody>,
+) -> ApiResult {
+    blocking_api(move || {
+        let details = paper_library()
+            .set_checked(&id, body.checked, &body.date)
+            .map_err(bad_request)?;
+        Ok(Json(json!({ "details": details })))
     })
     .await
 }

@@ -282,6 +282,44 @@ impl Library {
         }
     }
 
+    /// Record that a person has (or has not) checked a paper's study details
+    /// against the PDF. Only `checked_by_person` and `checked_at` change; the
+    /// values themselves are never touched here.
+    pub fn set_checked(&self, id: &str, checked: bool, date: &str) -> Result<serde_json::Value> {
+        if !is_paper_id(id) {
+            return Err(anyhow!("not a paper id"));
+        }
+        let is_date = date.len() == 10
+            && date.char_indices().all(|(i, c)| {
+                if i == 4 || i == 7 {
+                    c == '-'
+                } else {
+                    c.is_ascii_digit()
+                }
+            });
+        if !is_date {
+            return Err(anyhow!("date must look like 2026-12-08"));
+        }
+        let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+        let path = self.root.join("details").join(format!("{id}.json"));
+        let bytes = std::fs::read(&path).map_err(|_| anyhow!("paper has no study details"))?;
+        let mut details: serde_json::Value = serde_json::from_slice(&bytes)
+            .map_err(|e| anyhow!("study details are unreadable: {e}"))?;
+        let object = details
+            .as_object_mut()
+            .ok_or_else(|| anyhow!("study details are unreadable"))?;
+        object.insert("checked_by_person".into(), checked.into());
+        if checked {
+            object.insert("checked_at".into(), date.into());
+        } else {
+            object.remove("checked_at");
+        }
+        let mut out = serde_json::to_vec_pretty(&details)?;
+        out.push(b'\n');
+        write_atomic(&path, &out)?;
+        Ok(details)
+    }
+
     /// Store the page texts and metadata the dashboard worked out for a paper.
     pub fn set_index(&self, id: &str, pages: Vec<String>, mut meta: PaperMeta) -> Result<Paper> {
         if !is_paper_id(id) {
@@ -839,6 +877,36 @@ mod tests {
         assert!(updated.details.is_some());
         let catalog = std::fs::read_to_string(lib.root().join("library.json")).unwrap();
         assert!(!catalog.contains("sample_size"));
+    }
+
+    #[test]
+    fn marking_details_checked_changes_only_the_check() {
+        let (lib, older, korean) = indexed_library();
+        let details = lib.root().join("details").join(format!("{older}.json"));
+        std::fs::create_dir_all(details.parent().unwrap()).unwrap();
+        std::fs::write(
+            &details,
+            r#"{"made_by":"AI","checked_by_person":false,"fields":{"sample_size":{"value":30,"page":1,"quote":"30 women"}}}"#,
+        )
+        .unwrap();
+
+        let saved = lib.set_checked(&older, true, "2026-12-08").unwrap();
+        assert_eq!(saved["checked_by_person"], true);
+        assert_eq!(saved["checked_at"], "2026-12-08");
+        let on_disk: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&details).unwrap()).unwrap();
+        assert_eq!(on_disk, saved);
+        assert_eq!(on_disk["fields"]["sample_size"]["value"], 30);
+        assert_eq!(on_disk["made_by"], "AI");
+
+        let undone = lib.set_checked(&older, false, "2026-12-09").unwrap();
+        assert_eq!(undone["checked_by_person"], false);
+        assert!(undone.get("checked_at").is_none());
+
+        // a paper without details, a bad id or a bad date is refused
+        assert!(lib.set_checked(&korean, true, "2026-12-08").is_err());
+        assert!(lib.set_checked("../x", true, "2026-12-08").is_err());
+        assert!(lib.set_checked(&older, true, "tomorrow").is_err());
     }
 
     #[test]

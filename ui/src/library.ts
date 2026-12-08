@@ -374,8 +374,21 @@ export interface PaperDetails {
   made_by?: string;
   made_at?: string;
   checked_by_person?: boolean;
+  /** The day a person marked it checked, `YYYY-MM-DD`. */
+  checked_at?: string;
   fields?: Record<string, DetailValue>;
   results?: DetailResult[];
+}
+
+/** The paper has study details that no person has checked against the PDF yet. */
+export function needsCheck(paper: { details?: PaperDetails | null }): boolean {
+  return Boolean(paper.details) && !paper.details?.checked_by_person;
+}
+
+/** `YYYY-MM-DD` of the person's own calendar day. */
+export function localDate(now: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
 export function detailRows(details: PaperDetails | null | undefined, korean: boolean) {

@@ -8,6 +8,7 @@ import {
   listLibrary,
   pickProjectFolder,
   searchLibrary,
+  setLibraryChecked,
   type LibraryHit,
   type LibraryImportReport,
   type LibraryPaper,
@@ -21,6 +22,8 @@ import {
   expandQuery,
   findPhrase,
   highlightParts,
+  localDate,
+  needsCheck,
   paperCategories,
   TAXONOMY,
   taxonomyLabel,
@@ -112,6 +115,7 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
   const [kind, setKind] = useState<Kind>("papers");
   const [sort, setSort] = useState<Sort>("relevance");
   const [onlyDetails, setOnlyDetails] = useState(false);
+  const [onlyUnchecked, setOnlyUnchecked] = useState(false);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<LibraryImportReport | null>(null);
@@ -156,6 +160,7 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
       if (kind === "materials" && !p.meta.material) return false;
       if (category && !paperCategories(p)[axis].includes(key)) return false;
       if (onlyDetails && !p.details) return false;
+      if (onlyUnchecked && !needsCheck(p)) return false;
       return true;
     });
     const year = (p: LibraryPaper) => p.meta.year ?? 0;
@@ -167,11 +172,12 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
       rows.sort((a, b) => year(b) - year(a) || titleOf(a).localeCompare(titleOf(b)));
     }
     return rows;
-  }, [papers, searching, hits, collection, kind, category, onlyDetails, sort]);
+  }, [papers, searching, hits, collection, kind, category, onlyDetails, onlyUnchecked, sort]);
 
   const materials = (papers ?? []).filter((p) => p.meta.material).length;
   const withDetails = (papers ?? []).filter((p) => p.details).length;
-  const filtered = Boolean(collection || category || onlyDetails || kind !== "papers");
+  const unchecked = (papers ?? []).filter(needsCheck).length;
+  const filtered = Boolean(collection || category || onlyDetails || onlyUnchecked || kind !== "papers");
   const extraTerms = useMemo(() => {
     const typed = new Set(query.toLowerCase().split(/\s+/));
     return [...new Set(groups.flat())].filter((t) => !typed.has(t.toLowerCase())).slice(0, 14);
@@ -197,6 +203,7 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
     setCollection("");
     setCategory("");
     setOnlyDetails(false);
+    setOnlyUnchecked(false);
     setKind("papers");
   }
 
@@ -216,6 +223,13 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
         onOpen={(page, find) => setOpened({ paper: opened.paper, page, query: find })}
         onBack={() => setOpened(null)}
         onClose={onClose}
+        onDetails={(details) => {
+          const id = opened.paper.id;
+          queryClient.setQueryData<{ root: string; papers: LibraryPaper[] }>(LIBRARY_KEY, (current) =>
+            current && { ...current, papers: current.papers.map((p) => (p.id === id ? { ...p, details } : p)) },
+          );
+          setOpened({ ...opened, paper: { ...opened.paper, details } });
+        }}
       />
     );
   }
@@ -324,6 +338,20 @@ export function LibraryView({ remote = false, onClose }: { remote?: boolean; onC
                 </span>
                 {m.library_only_details()}
                 <span className="tabular-nums text-subtext">({withDetails})</span>
+              </Button>
+              <Button
+                variant="neu"
+                size="small"
+                className="rounded-xl font-normal"
+                active={onlyUnchecked}
+                aria-pressed={onlyUnchecked}
+                onClick={() => setOnlyUnchecked(!onlyUnchecked)}
+              >
+                <span className={`flex size-4 items-center justify-center rounded-sm ${onlyUnchecked ? "shadow-neu-chip-inset" : "shadow-neu-chip"}`}>
+                  {onlyUnchecked && <Check size={11} strokeWidth={3} />}
+                </span>
+                {m.library_only_unchecked()}
+                <span className="tabular-nums text-subtext">({unchecked})</span>
               </Button>
               {filtered && (
                 <Button size="small" variant="neu" className="rounded-xl font-normal" onClick={clearFilters}>
@@ -555,6 +583,7 @@ function PaperDetailPage({
   onOpen,
   onBack,
   onClose,
+  onDetails,
 }: {
   opened: Opened;
   hit: LibraryHit | undefined;
@@ -562,6 +591,7 @@ function PaperDetailPage({
   onOpen: (page?: number, find?: string) => void;
   onBack: () => void;
   onClose?: () => void;
+  onDetails: (details: PaperDetails) => void;
 }) {
   const { paper } = opened;
   const terms = hit?.matched ?? [];
@@ -604,7 +634,15 @@ function PaperDetailPage({
               <Highlighted text={snippet.text} terms={terms} />
             </p>
           ))}
-          {paper.details && <StudyDetails details={paper.details} korean={korean} onOpen={onOpen} startOpen />}
+          {paper.details && (
+            <StudyDetails
+              details={paper.details}
+              korean={korean}
+              onOpen={onOpen}
+              startOpen
+              onCheck={async (checked) => onDetails(await setLibraryChecked(paper.id, checked, localDate(new Date())))}
+            />
+          )}
         </div>
       </section>
       <PaperViewer opened={opened} />
@@ -617,13 +655,30 @@ function StudyDetails({
   korean,
   onOpen,
   startOpen = false,
+  onCheck,
 }: {
   details: PaperDetails;
   korean: boolean;
   onOpen: (page?: number, find?: string) => void;
   startOpen?: boolean;
+  /** Save a person's check of these details against the PDF. */
+  onCheck?: (checked: boolean) => Promise<void>;
 }) {
   const [open, setOpen] = useState(startOpen);
+  const [saving, setSaving] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  async function check(checked: boolean) {
+    if (!onCheck) return;
+    setSaving(true);
+    setCheckError(null);
+    try {
+      await onCheck(checked);
+    } catch (error) {
+      setCheckError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
+  }
   const rows = detailRows(details, korean);
   const results = details.results ?? [];
   const hasChange = results.some((row) => row.change);
@@ -696,6 +751,31 @@ function StudyDetails({
           <p className="mt-3 mb-0 text-xs leading-relaxed text-muted">
             {m.library_details_note({ by: details.made_by ?? "AI", date: details.made_at ?? "" })}
           </p>
+          {onCheck && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-muted pt-3">
+              {details.checked_by_person ? (
+                <>
+                  <span className="inline-flex items-center gap-1 text-sm text-accent-green">
+                    <Check size={14} strokeWidth={2.5} />
+                    {details.checked_at ? m.library_checked_on({ date: details.checked_at }) : m.library_details_checked()}
+                  </span>
+                  <Button size="small" variant="neu" className="ms-auto rounded-xl font-normal" disabled={saving} onClick={() => void check(false)}>
+                    {saving ? <Spinner /> : null}
+                    {m.library_unmark_checked()}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 text-xs leading-relaxed text-subtext">{m.library_check_hint()}</span>
+                  <Button size="small" variant="neu-primary" className="rounded-xl" disabled={saving} onClick={() => void check(true)}>
+                    {saving ? <Spinner /> : <Check size={13} strokeWidth={2.5} />}
+                    {m.library_mark_checked()}
+                  </Button>
+                </>
+              )}
+              {checkError && <p className="m-0 w-full text-xs text-accent-red">{m.library_check_failed({ error: checkError })}</p>}
+            </div>
+          )}
         </div>
       )}
     </div>

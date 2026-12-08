@@ -2363,4 +2363,12 @@ export const indexLibraryPaper = (
 export const libraryPaperText = (id: string) =>
   get<{ pages: string[] | null }>(`/api/library/papers/${encodeURIComponent(id)}/text`).then((r) => r.pages);
 
+/** A person marks a paper's study details as checked against the PDF, or undoes it. */
+export const setLibraryChecked = (id: string, checked: boolean, date: string) =>
+  fetch(`/api/library/papers/${encodeURIComponent(id)}/checked`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ checked, date }),
+  }).then((r) => json<{ details: import("./library").PaperDetails }>(r)).then((r) => r.details);
+
 export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;
