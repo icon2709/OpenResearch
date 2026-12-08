@@ -73,6 +73,12 @@ mod tests {
         // Upstream OpenResearch's AppId: sharing it would make the two
         // installers replace each other.
         assert!(!iss.contains("E9099BE3-5087-4A2A-9296-4DC836929049"));
+        // Both crates embed the icon at build time; a stale name fails only on Windows.
+        let build = include_str!("../build.rs");
+        assert!(build.contains("join(\"PreLab.ico\")"));
+        assert!(!build.contains("OpenResearch.ico"));
+        let launcher_build = include_str!("../windows/launcher/build.rs");
+        assert!(!launcher_build.contains("OpenResearch.ico"));
         let launcher = include_str!("../windows/launcher/Cargo.toml");
         assert!(launcher.contains("name = \"PreLab\""));
         let ci = include_str!("../.github/workflows/ci.yml");
