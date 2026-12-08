@@ -2679,13 +2679,6 @@ const CHANNEL_LABELS: Record<InstallChannel, () => string> = {
   unknown: m.updates_channel_unknown,
 };
 
-/** What to do about updates when orx can't do them itself. */
-const MANUAL_UPDATE_HINT: Partial<Record<InstallChannel, () => string>> = {
-  cargo: m.updates_hint_cargo,
-  homebrew: m.updates_hint_homebrew,
-  nix: m.updates_hint_nix,
-};
-
 function UpdatesTab() {
   const setAutoUpdateApiMutation = useMutation({ mutationFn: (args: Parameters<typeof setAutoUpdateApi>) => setAutoUpdateApi(...args) });
 
@@ -2735,8 +2728,12 @@ function UpdatesTab() {
         <div className={`${KV_CLASS_NAME} pb-3.5`}>
           <div className="k">{m.settings_page_version()}</div>
           <div className="v">{status.current}</div>
-          <div className="k">{m.settings_page_latest()}</div>
-          <div className="v">{status.latest ?? "—"}</div>
+          {status.selfUpdates && (
+            <>
+              <div className="k">{m.settings_page_latest()}</div>
+              <div className="v">{status.latest ?? "—"}</div>
+            </>
+          )}
           <div className="k">{m.settings_page_install()}</div>
           <div className="v">{CHANNEL_LABELS[status.channel]()}</div>
         </div>
@@ -2821,12 +2818,9 @@ function UpdatesTab() {
           <div className={PROJECT_DEFAULT_ROW_CLASS_NAME}>
             <div>
               <div className="project-default-title text-base font-medium">
-                {m.settings_page_orx_can_t_update_this_install()}
+                {m.settings_updates_prelab_title()}
               </div>
-              <p>
-                {MANUAL_UPDATE_HINT[status.channel]?.() ??
-                  m.settings_reinstall_for_updates()}
-              </p>
+              <p>{m.settings_updates_prelab_hint()}</p>
             </div>
           </div>
         )}

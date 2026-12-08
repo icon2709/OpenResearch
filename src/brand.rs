@@ -14,6 +14,12 @@ pub const DIR_NAME: &str = "prelab";
 /// PreLab never replaces itself with an upstream OpenResearch release.
 pub const SELF_UPDATE: bool = false;
 
+/// PreLab never downloads a coding agent on its own. Upstream's first-run
+/// screen installs OpenCode when nothing is found; here an agent is only
+/// installed after the user clicks its setup button. Mirrored by
+/// `AUTO_INSTALL_AGENT` in ui/src/components/onboardingGate.ts.
+pub const AUTO_INSTALL_AGENT: bool = false;
+
 /// Windows single-instance mutex; also the installer's AppMutex
 /// (windows/PreLab.iss). Distinct from upstream's, so PreLab and an installed
 /// OpenResearch can run side by side.

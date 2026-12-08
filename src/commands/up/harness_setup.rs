@@ -187,6 +187,17 @@ pub(super) struct SetupRequest {
     shell: bool,
 }
 
+/// Why an unattended (first-run) setup request is refused, if it is.
+fn automatic_setup_refusal(harness: &str, action: Action) -> Option<&'static str> {
+    if !crate::brand::AUTO_INSTALL_AGENT {
+        return Some("Coding agents are only installed after the user asks for one");
+    }
+    if harness != "opencode" || !matches!(action, Action::Install) {
+        return Some("Only OpenCode installation supports automatic setup");
+    }
+    None
+}
+
 pub(super) async fn connect(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -201,10 +212,10 @@ pub(super) async fn connect(
     if install_command(&request.harness, cfg!(windows)).is_none() {
         return bad_request("Unknown coding agent").into_response();
     }
-    if request.trigger == Trigger::Automatic
-        && (request.harness != "opencode" || !matches!(request.action, Action::Install))
-    {
-        return bad_request("Only OpenCode installation supports automatic setup").into_response();
+    if request.trigger == Trigger::Automatic {
+        if let Some(refusal) = automatic_setup_refusal(&request.harness, request.action) {
+            return bad_request(refusal).into_response();
+        }
     }
     ws.on_upgrade(move |mut socket| async move {
         let attempt = SetupAttempt::new(
@@ -616,6 +627,20 @@ pub(super) fn append_output(output: &mut String, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prelab_refuses_unattended_agent_installs() {
+        const { assert!(!crate::brand::AUTO_INSTALL_AGENT) };
+        for harness in ["opencode", "claude-code", "codex"] {
+            for action in [Action::Install, Action::Login, Action::Update] {
+                assert!(
+                    automatic_setup_refusal(harness, action).is_some(),
+                    "{harness} {} must not start on its own",
+                    action.label()
+                );
+            }
+        }
+    }
 
     #[test]
     fn antigravity_login_waits_for_chat_prompt() {
