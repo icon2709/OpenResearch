@@ -32,6 +32,7 @@ import { renderNote } from "./agentNote";
 import { claudeProviderLabel } from "./claudeProvider";
 import { HarnessLogo } from "./HarnessLogo";
 import { HarnessSetupDialog } from "./HarnessSetupDialog";
+import { canContinue, finishHarness, shouldAutoInstall } from "./onboardingGate";
 
 import { Hyperspace } from "./Hyperspace";
 import { Button, LoadingRow, Spinner, StatusIndicator, type StatusTone } from "./ui";
@@ -135,6 +136,10 @@ export function Onboarding({
   const anyAgentReady = harnesses?.some((h) => h.agentReady && !h.catalogPending) ?? false;
   const anyPending = harnesses?.some((h) => h.catalogPending) ?? false;
   const gitReady = gitVersion != null;
+  const stepOneReady = canContinue({ harnesses, preferred: preferredHarness, gitReady, checking });
+  // With no ready agent this is the first listed one, saved so chat can offer
+  // to set it up later; the simulator and library need none.
+  const finishWith = finishHarness(harnesses, preferredHarness);
 
   // Drops a slow probe whose answer a newer load has already superseded.
   const loadSeq = useRef(0);
@@ -301,7 +306,7 @@ export function Onboarding({
   useEffect(() => {
     // Wait out a pending snapshot: an install detection still in flight must
     // not read as "nothing installed" and trigger an unattended setup.
-    if (remote || automaticSetupStarted.current || !harnesses?.length || harnesses.some((h) => h.catalogPending) || !harnesses.every((h) => !h.installed && !h.installBroken)) return;
+    if (automaticSetupStarted.current || !shouldAutoInstall(harnesses, remote)) return;
     void startAutomaticSetup();
   }, [harnesses, remote]);
 
@@ -321,7 +326,7 @@ export function Onboarding({
     try {
       const harness = automaticSetup
         ? await startAutomaticSetup()
-        : harnesses?.find((item) => item.id === preferredHarness && item.agentReady && !item.catalogPending);
+        : finishWith;
       if (!harness) throw new Error(m.harness_setup_not_ready());
       if (mode === "setup") return;
       const selection = selectionFor(harness, harness.models[0]?.id ?? null);
@@ -395,7 +400,7 @@ export function Onboarding({
             <p className="onb-sub text-text text-base leading-[1.55] mt-0 mx-0 mb-5.5 max-w-120">{m.onboarding_open_research_uses_a_coding_agent_already_installed()}</p>
             {harnesses !== null && !anyAgentReady && !anyPending && (
               <p className={ONB_GATE_HINT_CLASS_NAME}>
-                {m.onboarding_sign_in_to_at_least_one_agent_to()}
+                {m.onboarding_no_agent_still_continue()}
               </p>
             )}
             {harnesses !== null && anyAgentReady && preferredHarness === null && (
@@ -452,21 +457,19 @@ export function Onboarding({
               <div className="flex-1" />
               <Button variant="primary"
                 onClick={() => setStep(2)}
-                disabled={checking || !anyAgentReady || preferredHarness === null || !gitReady}
+                disabled={!stepOneReady}
                 title={
                   checking || (!anyAgentReady && anyPending)
                     ? m.onboarding_waiting_tool_checks()
-                    : !anyAgentReady
-                      ? m.onboarding_sign_in_agent_to_continue()
-                      : preferredHarness === null
-                        ? m.onboarding_choose_preferred_agent()
-                        : gitError
-                          ? m.onboarding_recheck_git_to_continue()
-                          : gitVersion === undefined
-                            ? m.onboarding_waiting_git_check()
-                            : gitVersion === null
-                              ? m.onboarding_install_git_to_continue()
-                              : undefined
+                    : anyAgentReady && preferredHarness === null
+                      ? m.onboarding_choose_preferred_agent()
+                      : gitError
+                        ? m.onboarding_recheck_git_to_continue()
+                        : gitVersion === undefined
+                          ? m.onboarding_waiting_git_check()
+                          : gitVersion === null
+                            ? m.onboarding_install_git_to_continue()
+                            : undefined
                 }
               >
                 {m.onboarding_continue()} <ArrowRight size={13} />
@@ -600,7 +603,7 @@ export function Onboarding({
               <div className="flex-1" />
               <Button variant="primary"
                 onClick={() => void finishOnboarding()}
-                disabled={finishing || !gitReady || (!automaticSetup && preferredHarness === null) || !researchProfileValid}
+                disabled={finishing || !gitReady || (!automaticSetup && !finishWith) || !researchProfileValid}
               >
                 {finishing ? (
                   <>
@@ -613,7 +616,7 @@ export function Onboarding({
                 )}
               </Button>
             </div>
-            {preferredHarness === null && !automaticSetup && (
+            {!finishWith && !automaticSetup && (
               <p className={FINISH_ERROR_CLASS_NAME}>
                 {m.onboarding_your_selected_agent_is_no_longer_ready_go()}
               </p>
