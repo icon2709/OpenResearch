@@ -2318,8 +2318,9 @@ function HfHintRow() {
 }
 
 // Keys runs typically need (HF_TOKEN is also read by orx itself), always
-// shown as rows alongside custom variables.
-const RECOMMENDED_ENV_KEYS = ["TINKER_API_KEY", "HF_TOKEN", "WANDB_API_KEY"];
+// shown as rows alongside custom variables. KCI_API_KEY is PreLab's domestic
+// paper search (study-kr-search); chat agents receive these values.
+const RECOMMENDED_ENV_KEYS = ["KCI_API_KEY", "TINKER_API_KEY", "HF_TOKEN", "WANDB_API_KEY"];
 
 function showEnvError(name: string, err: unknown) {
   const message = err instanceof Error ? err.message : String(err);

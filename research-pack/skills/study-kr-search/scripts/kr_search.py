@@ -42,7 +42,8 @@ ERROR_PHRASES = (
 )
 KEY_HINT = (
     "KCI 인증키가 없습니다. KCI 누리집(www.kci.go.kr)의 'OPEN API 키신청'에서 발급받은 뒤\n"
-    "환경 변수 KCI_API_KEY 에 넣거나 ~/.config/research-pack/keys.json 에 {\"kci\": \"<키>\"} 로 저장하세요."
+    "PreLab 설정 > 환경 화면의 KCI_API_KEY 칸에 넣으세요. 키는 컴퓨터마다 따로 넣어야 합니다.\n"
+    "(PreLab 밖에서는 환경 변수 KCI_API_KEY 나 ~/.config/research-pack/keys.json 의 {\"kci\": \"<키>\"} 도 됩니다.)"
 )
 
 
