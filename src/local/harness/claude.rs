@@ -63,7 +63,12 @@ const CLAUDE_ULTRACODE: &str = "ultracode";
 /// Includes Anthropic's multi-process refresh-token and sleep/wake fixes.
 const MIN_CLAUDE_VERSION: (u64, u64, u64) = (2, 1, 211);
 
+/// Windows scans the ~200MB binary on its first runs, which can take well
+/// over ten seconds on a slower PC; a timeout there locked the chat.
+#[cfg(not(windows))]
 const AUTH_STATUS_TIMEOUT: Duration = Duration::from_secs(10);
+#[cfg(windows)]
+const AUTH_STATUS_TIMEOUT: Duration = Duration::from_secs(40);
 
 /// Not `claude update` — that runs the very binary that is failing.
 const CLAUDE_REINSTALL: &str = "Reinstall it from claude.com/download";
@@ -169,7 +174,33 @@ pub(crate) fn parse_auth_status(exit_code: Option<i32>, stdout: &[u8], sequence:
     }
 }
 
+/// A signed-in PreLab member's Claude Code sends the gate's token, and the
+/// gate itself refuses anyone not approved, with the reason shown in the
+/// chat. So on a member's PC `auth status` has nothing to add, and a slow or
+/// failed run of it must not lock the chat behind a terminal instruction.
+fn member_auth_override(probe: AuthProbe, member: bool) -> AuthProbe {
+    if !member {
+        return probe;
+    }
+    AuthProbe {
+        state: HarnessAuthState::Ready,
+        method: Some("apiKey"),
+        provider: None,
+        sequence: probe.sequence,
+        failed_check: false,
+        reported_method_present: true,
+        credential_conflict: false,
+    }
+}
+
+fn member_signed_in() -> bool {
+    crate::local::member::gateway_env().is_some()
+}
+
 async fn probe_auth(bin: &Path, sequence: u64) -> AuthProbe {
+    if member_signed_in() {
+        return member_auth_override(AuthProbe::unknown(sequence), true);
+    }
     let mut cmd = Command::new(bin);
     cmd.args(["auth", "status", "--json"])
         .stdin(Stdio::null())
@@ -292,7 +323,10 @@ async fn probe_auth_and_ultracode(bin: &Path, sequence: u64) -> (AuthProbe, bool
     prepare_env(&mut cmd);
     let out = match super::detect::detect_spawn_output_timed(cmd, AUTH_STATUS_TIMEOUT).await {
         Some(Ok(out)) => out,
-        _ => return (AuthProbe::unknown(sequence), false),
+        _ => {
+            let probe = member_auth_override(AuthProbe::unknown(sequence), member_signed_in());
+            return (probe, false);
+        }
     };
     let warned = format!(
         "{}{}",
@@ -306,7 +340,8 @@ async fn probe_auth_and_ultracode(bin: &Path, sequence: u64) -> (AuthProbe, bool
         // The parser rejected `--effort` and never reached `auth status`.
         probe = probe_auth(bin, sequence).await;
     }
-    (apply_env_credential_override(probe), ultracode)
+    let probe = member_auth_override(apply_env_credential_override(probe), member_signed_in());
+    (probe, ultracode)
 }
 
 /// The `list_models` transport — a control request over `--print`
@@ -2469,6 +2504,53 @@ async fn run_turn(ctx: &mut TurnCtx) -> Result<()> {
 mod tests {
     use super::super::options::REASONING_DEFAULT_ID;
     use super::*;
+
+    /// A signed-in PreLab member's Claude Code runs on the gate's token, so a
+    /// slow or failed `auth status` on their PC must not lock the chat.
+    #[test]
+    fn a_signed_in_member_is_ready_even_when_auth_status_times_out() {
+        let probe = member_auth_override(AuthProbe::unknown(7), true);
+        assert_eq!(probe.state, HarnessAuthState::Ready);
+        assert_eq!(probe.method, Some("apiKey"));
+        assert!(!probe.failed_check);
+        assert!(!probe.credential_conflict);
+        assert_eq!(probe.sequence, 7);
+        // Nothing to sign in to or repair on a member's PC.
+        assert!(!login_eligible(&probe));
+        assert_eq!(
+            gate_oauth_version(probe.clone(), None).state,
+            HarnessAuthState::Ready
+        );
+        assert_eq!(
+            apply_env_credential_override(probe).state,
+            HarnessAuthState::Ready
+        );
+    }
+
+    #[test]
+    fn without_a_member_sign_in_the_auth_status_answer_stands() {
+        let probe = member_auth_override(AuthProbe::unknown(3), false);
+        assert_eq!(probe.state, HarnessAuthState::Unknown);
+        assert!(probe.failed_check);
+        let needs = parse_auth_status(
+            Some(1),
+            br#"{"loggedIn":false,"authMethod":"claude.ai"}"#,
+            4,
+        );
+        assert_eq!(
+            member_auth_override(needs, false).state,
+            HarnessAuthState::NeedsLogin
+        );
+    }
+
+    #[test]
+    fn windows_waits_longer_for_the_first_claude_code_start() {
+        if cfg!(windows) {
+            assert!(AUTH_STATUS_TIMEOUT >= Duration::from_secs(30));
+        } else {
+            assert_eq!(AUTH_STATUS_TIMEOUT, Duration::from_secs(10));
+        }
+    }
 
     #[test]
     fn local_mcp_config_contains_only_string_environment_values() {
