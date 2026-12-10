@@ -174,6 +174,22 @@ impl Library {
         }
     }
 
+    /// Adds or replaces the papers in the operator's `library.json`; papers
+    /// only this machine has stay, after the operator's. Returns how many
+    /// papers the operator's catalog has.
+    pub fn merge_catalog(&self, operator: &[u8]) -> Result<usize> {
+        let theirs: Catalog = serde_json::from_slice(operator)
+            .map_err(|e| anyhow!("the operator's library.json is unreadable: {e}"))?;
+        let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+        let mine = self.load()?;
+        let count = theirs.papers.len();
+        let mut papers = theirs.papers;
+        let ids: std::collections::HashSet<String> = papers.iter().map(|p| p.id.clone()).collect();
+        papers.extend(mine.papers.into_iter().filter(|p| !ids.contains(&p.id)));
+        self.save(&Catalog { papers })?;
+        Ok(count)
+    }
+
     pub fn file_name(&self, id: &str) -> Result<String> {
         self.load()?
             .papers
@@ -593,7 +609,7 @@ fn paper_id(bytes: &[u8]) -> String {
     digest[..8].iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn is_paper_id(id: &str) -> bool {
+pub(crate) fn is_paper_id(id: &str) -> bool {
     id.len() == 16
         && id
             .bytes()
@@ -645,7 +661,7 @@ fn walk(folder: &Path) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
     std::fs::write(&tmp, bytes)?;
     std::fs::rename(&tmp, path).map_err(|e| {
@@ -924,5 +940,54 @@ mod tests {
         let s = snippet(&text, at);
         assert!(s.starts_with('…') && s.ends_with('…'));
         assert!(s.contains("근력"));
+    }
+
+    #[test]
+    fn the_operators_catalog_replaces_their_papers_and_keeps_the_members_own() {
+        let lib = Library::open(temp("merge"));
+        let paper = |id: &str, name: &str| Paper {
+            id: id.into(),
+            file_name: name.into(),
+            collections: vec![],
+            size: 1,
+            added_ms: 0,
+            indexed: false,
+            meta: PaperMeta::default(),
+            details: None,
+        };
+        lib.save(&Catalog {
+            papers: vec![
+                paper("aaaaaaaaaaaaaaaa", "old name.pdf"),
+                paper("bbbbbbbbbbbbbbbb", "mine.pdf"),
+            ],
+        })
+        .unwrap();
+        let operator = serde_json::to_vec(&Catalog {
+            papers: vec![
+                paper("cccccccccccccccc", "new.pdf"),
+                paper("aaaaaaaaaaaaaaaa", "operator name.pdf"),
+            ],
+        })
+        .unwrap();
+
+        assert_eq!(lib.merge_catalog(&operator).unwrap(), 2);
+        let names: Vec<(String, String)> = lib
+            .list()
+            .unwrap()
+            .into_iter()
+            .map(|p| (p.id, p.file_name))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("cccccccccccccccc".to_string(), "new.pdf".to_string()),
+                (
+                    "aaaaaaaaaaaaaaaa".to_string(),
+                    "operator name.pdf".to_string()
+                ),
+                ("bbbbbbbbbbbbbbbb".to_string(), "mine.pdf".to_string()),
+            ]
+        );
+        assert!(lib.merge_catalog(b"not json").is_err());
     }
 }

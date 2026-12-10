@@ -94,6 +94,8 @@ class KrSearchTest(unittest.TestCase):
         r = run("study-kr-search", "kr_search", "kci", "근력", env=self.env)
         self.assertEqual(r.returncode, 3, r.stderr)
         self.assertIn("KCI_API_KEY", r.stderr)
+        # 앱을 쓰는 사람에게는 키를 넣을 화면을 알려 준다
+        self.assertIn("PreLab 설정 > 환경", r.stderr)
 
     def test_network_error_exits_4_and_hides_key(self):
         env = dict(self.env, KCI_API_KEY="SECRETKEY123")

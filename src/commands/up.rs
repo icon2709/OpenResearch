@@ -50,6 +50,7 @@ use crate::{browser, UpArgs};
 
 pub(crate) mod compute_settings;
 mod harness_setup;
+mod member_routes;
 use compute_settings::*;
 
 pub async fn run(args: UpArgs) -> Result<()> {
@@ -512,6 +513,10 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route("/api/project-path/pick", post(pick_project_folder))
         .route("/api/library", get(library_list))
         .route("/api/library/import", post(library_import))
+        .route(
+            "/api/library/shared",
+            get(member_routes::library_shared_status).post(member_routes::library_shared_start),
+        )
         .route("/api/library/search", post(library_search))
         .route("/api/library/papers/{id}/file", get(library_paper_file))
         .route("/api/library/papers/{id}/index", post(library_index))
@@ -617,6 +622,33 @@ fn router(state: AppState, remote_auth: Option<RemoteAuth>) -> Router {
         .route(
             "/api/projects/{id}/file/overleaf/live",
             post(start_overleaf_live).delete(stop_overleaf_live),
+        )
+        .route("/api/member", get(member_routes::member_status))
+        .route("/api/member/signup", post(member_routes::member_signup))
+        .route("/api/member/login", post(member_routes::member_login))
+        .route("/api/member/logout", post(member_routes::member_logout))
+        .route(
+            "/api/operator/members",
+            get(member_routes::operator_members),
+        )
+        .route(
+            "/api/operator/members/{id}",
+            post(member_routes::operator_act),
+        )
+        .route(
+            "/api/projects/{id}/share",
+            get(member_routes::project_share_status)
+                .post(member_routes::project_share)
+                .delete(member_routes::project_share_stop),
+        )
+        .route("/api/operator/shares", get(member_routes::operator_shares))
+        .route(
+            "/api/operator/shares/{member}/{project}",
+            get(member_routes::operator_share),
+        )
+        .route(
+            "/api/operator/shares/{member}/{project}/file",
+            get(member_routes::operator_share_file),
         )
         .route("/api/files/abs", get(absolute_file))
         .route("/api/files/abs/raw", get(absolute_raw_file))

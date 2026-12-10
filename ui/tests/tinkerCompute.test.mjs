@@ -12,6 +12,6 @@ test("Tinker is always visible in compute and environment settings", async () =>
   ]);
   assert.match(targets, /tinker: m\.compute_target_tinker/);
   assert.match(settings, /target\.id === "tinker"/);
-  assert.match(settings, /"TINKER_API_KEY", "HF_TOKEN", "WANDB_API_KEY"/);
+  assert.match(settings, /"KCI_API_KEY", "TINKER_API_KEY", "HF_TOKEN", "WANDB_API_KEY"/);
   assert.match(logos, /case "tinker_job":\s+return <TinkerLogo/);
 });

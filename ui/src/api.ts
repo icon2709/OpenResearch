@@ -1501,6 +1501,70 @@ export const getTelemetry = (signal?: AbortSignal) => get<TelemetrySettings>("/a
 export const setTelemetry = (enabled: boolean) =>
   post<TelemetrySettings>("/api/settings/telemetry", { enabled });
 
+export type GateMember = {
+  id?: string;
+  name: string;
+  email: string;
+  status?: "pending" | "approved" | "rejected" | "suspended";
+  createdAt?: string;
+  capMicros?: number;
+  monthMicros?: number;
+};
+
+export type MemberStatus = {
+  gateConfigured: boolean;
+  signedIn: boolean;
+  operator: boolean;
+  member?: GateMember;
+  notice?: string;
+};
+
+export const getMemberStatus = (signal?: AbortSignal) => get<MemberStatus>("/api/member", signal);
+export const memberSignup = (body: { name: string; email: string; password: string }) =>
+  post<{ member: GateMember }>("/api/member/signup", body);
+export const memberLogin = (body: { email: string; password: string }) =>
+  post<MemberStatus>("/api/member/login", body);
+export const memberLogout = () => post<MemberStatus>("/api/member/logout");
+export const getOperatorMembers = (signal?: AbortSignal) =>
+  get<{ members: GateMember[] }>("/api/operator/members", signal);
+export const operatorAct = (id: string, action: "approve" | "reject" | "suspend" | "limit", capUsd?: number) =>
+  post<{ member: GateMember }>(`/api/operator/members/${encodeURIComponent(id)}`, { action, capUsd });
+
+/** A study a member shared with the operator (gate/src/shares.mjs). */
+export type ShareSummary = {
+  memberId: string;
+  projectKey: string;
+  title: string;
+  sharedAt: string;
+  fileCount: number;
+  bytes: number;
+  memberName?: string;
+};
+export type ShareSkipped = { path: string; reason: string };
+export type ShareDetail = ShareSummary & { files: { path: string; size: number }[]; skipped: ShareSkipped[] };
+export type ProjectShareStatus = {
+  fileCount: number;
+  bytes: number;
+  skipped: ShareSkipped[];
+  share: ShareSummary | null;
+  notice: string | null;
+};
+
+const shareUrl = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/share`;
+export const getProjectShare = (projectId: string, signal?: AbortSignal) => get<ProjectShareStatus>(shareUrl(projectId), signal);
+export const shareProject = (projectId: string) =>
+  post<{ share: ShareSummary; skipped: ShareSkipped[] }>(shareUrl(projectId));
+export const stopProjectShare = (projectId: string) =>
+  writeResponse(shareUrl(projectId), { method: "DELETE" }).then((r) => json<{ ok: boolean }>(r));
+export const getOperatorShares = (signal?: AbortSignal) =>
+  get<{ shares: ShareSummary[] }>("/api/operator/shares", signal);
+const operatorShareUrl = (memberId: string, projectKey: string) =>
+  `/api/operator/shares/${encodeURIComponent(memberId)}/${encodeURIComponent(projectKey)}`;
+export const getOperatorShare = (memberId: string, projectKey: string, signal?: AbortSignal) =>
+  get<{ share: ShareDetail }>(operatorShareUrl(memberId, projectKey), signal);
+export const operatorShareFileUrl = (memberId: string, projectKey: string, path: string) =>
+  `${operatorShareUrl(memberId, projectKey)}/file?path=${encodeURIComponent(path)}`;
+
 export type OnboardingStep = "welcome" | "environment" | "profile";
 export type FirstActionSurface = "demo" | "project";
 export type FirstAction =
@@ -2372,6 +2436,14 @@ export const setLibraryChecked = (id: string, checked: boolean, date: string) =>
   }).then((r) => json<{ details: import("./library").PaperDetails }>(r)).then((r) => r.details);
 
 export const libraryPaperUrl = (id: string) => `/api/library/papers/${encodeURIComponent(id)}/file`;
+
+// 운영자 논문 서재: the operator sends their library through the members gate;
+// a member's PreLab receives it (local::library_sync).
+export type { SharedLibraryJob, SharedLibraryStatus, SharedLibrarySummary } from "./components/sharedLibraryView";
+export const getSharedLibrary = (signal?: AbortSignal) =>
+  get<import("./components/sharedLibraryView").SharedLibraryStatus>("/api/library/shared", signal);
+export const startSharedLibrary = () =>
+  post<import("./components/sharedLibraryView").SharedLibraryStatus>("/api/library/shared");
 
 export const runSimulator = (input: import("./simulator").SimInput, signal?: AbortSignal) =>
   fetch("/api/simulator/run", {

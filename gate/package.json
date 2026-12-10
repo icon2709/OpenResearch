@@ -1,0 +1,9 @@
+{
+  "name": "prelab-gate",
+  "private": true,
+  "type": "module",
+  "description": "PreLab members: sign-up, operator approval, and a Claude relay billed to the operator's API key.",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -12,6 +12,7 @@ import {
   type StudySection,
   type StudyState,
 } from "../studyState";
+import { StudyShare } from "./StudyShare";
 import { Badge, Button, ButtonLink } from "./ui";
 import { cn } from "./ui/cn";
 
@@ -236,6 +237,8 @@ export function StudyOverview({
             </div>
           </details>
         ))}
+
+        <StudyShare projectId={projectId} />
       </div>
     </div>
   );

@@ -82,8 +82,11 @@ python3 <skills>/study-kr-search/scripts/kr_search.py kci "근감소증" --field
 | 3 | 인증키 없음 | 검색을 멈추고 아래 발급 방법을 사용자에게 안내한다 |
 | 4 | KCI 서버·응답 오류 | 메시지를 사용자에게 그대로 전하고, 지어낸 결과로 대신하지 않는다 |
 
-인증키는 사용자가 직접 KCI 누리집(www.kci.go.kr)의 "OPEN API 키신청"에서 발급받아 환경 변수
-`KCI_API_KEY`에 넣거나 `~/.config/research-pack/keys.json`에 `{"kci": "<키>"}`로 저장한다(권한 600).
+인증키는 사용자가 직접 KCI 누리집(www.kci.go.kr)의 "OPEN API 키신청"에서 발급받아
+**PreLab 설정 > 환경** 화면의 `KCI_API_KEY` 칸에 넣는다. 키는 컴퓨터마다 따로 넣어야 하고, 신청할 때 적은
+인터넷 주소(IP)에서만 받아 주므로 다른 곳의 컴퓨터는 그 자리에서 신청한 키가 필요하다.
+사용자에게 안내할 때는 "환경 변수"라는 말 대신 이 화면 이름을 쓴다.
+PreLab 밖에서는 환경 변수 `KCI_API_KEY`나 `~/.config/research-pack/keys.json`의 `{"kci": "<키>"}`(권한 600)도 읽는다.
 인증키를 대화, 파일, 커밋에 적지 않는다. 요청 주소가 바뀌었으면 환경 변수 `KCI_API_BASE`(http:// 또는 https:// 로 시작)로 덮어쓴다.
 
 ## 고른 문헌 기록
